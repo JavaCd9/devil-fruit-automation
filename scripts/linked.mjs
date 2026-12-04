@@ -112,6 +112,10 @@ async function doSync(actor) {
 
   // Fruit spells on the Spells tab (an awakening spell only once the fruit is awakened).
   for (const f of fruits) {
+    // dnd5e creates the cached spells in the background when the fruit is added; updating the cast activities before
+    // that finishes makes it create a second set. Wait for them, then clear any duplicates.
+    await cachedSpellsReady(f);
+    await dedupeCachedSpells(actor, f);
     const changes = {};
     for (const act of f.system.activities ?? []) {
       if (act.type !== "cast") continue;
@@ -121,6 +125,24 @@ async function doSync(actor) {
     if (Object.keys(changes).length) await f.update(changes, { dfaLink: true });
   }
   if (create.length || update.length || del.length) actor.sheet?.rendered && actor.sheet.render();
+}
+
+const casts = f => (f.system.activities ?? []).filter(a => a.type === "cast");
+async function cachedSpellsReady(fruit, ms = 3000) {
+  for (let t = 0; t < ms && casts(fruit).some(a => !a.cachedSpell); t += 100) await new Promise(r => setTimeout(r, 100));
+}
+/** Keep one cached spell per fruit cast activity. */
+async function dedupeCachedSpells(actor, fruit) {
+  const extra = [], refresh = [];
+  for (const act of casts(fruit)) {
+    const keep = act.cachedSpell;
+    const same = actor.items.filter(i => i.getFlag("dnd5e", "cachedFor") === act.relativeUUID);
+    for (const i of same) if (i !== keep) extra.push(i.id);
+    if (keep && same.length > 1) refresh.push([keep, act]);
+  }
+  if (extra.length) await actor.deleteEmbeddedDocuments("Item", extra, { dfaLink: true });
+  // The copy kept may be the older one: bring its spell changes up to date.
+  for (const [spell, act] of refresh) await spell.effects.get(act.constructor.ENCHANTMENT_ID)?.update({ changes: act.getSpellChanges() });
 }
 
 /** The fruit and the activity a linked ability stands for. */
