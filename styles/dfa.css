@@ -1,0 +1,8 @@
+.dfa-dialog fieldset { margin: 6px 0; padding: 4px 8px; }
+.dfa-dialog .dfa-check { display: inline-flex; align-items: center; gap: 4px; margin-right: 12px; }
+.dfa-card h3 { margin: 0 0 4px; border-bottom: 1px solid var(--color-border-light-2, #999); }
+.dfa-dialog .dfa-error { color: var(--color-level-error, #c00); margin: 4px 0; }
+.dfa-dialog .dfa-opt { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+.dfa-dialog .dfa-opt small { opacity: .75; }
+.dfa-dialog .dfa-opt input:disabled + span { opacity: .45; }
+.dfa-dialog .dfa-count { font-weight: bold; }

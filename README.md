@@ -1,0 +1,130 @@
+# Devil Fruit Automation (D&DF Expanded)
+
+Foundry v14 / dnd5e 6.1 automation for six fruits from **Dungeons & Devilfruits Expanded**, built on MidiQOL, DAE and socketlib.
+Fruit text and stat blocks are copied at load time from your installed D&DF modules; this module only adds activities, effects and scripts.
+
+## Install / use
+1. The folder lives in `FoundryVTT/Data/modules/devil-fruit-automation`. Enable **Devil Fruit Automation (D&DF Expanded)** in your world
+   (MidiQOL, DAE, socketlib and both D&DF modules must be on).
+2. The first time the GM loads the world, two world compendiums are built (takes ~15 s):
+   **Devil Fruits — Automated** (6 items, names end in `[Automated]`) and **Devil Fruits — Forms** (the beast stat blocks).
+   Rebuild any time: *Settings → Devil Fruit Automation → Rebuild compendiums now*.
+3. Drag the `[Automated]` fruit onto a character (delete the old copy). Everything is an activity on that one item.
+   After a module update, `game.devilFruits.refreshActorFruits(actor)` swaps an actor's copy for the new one and keeps spent charges.
+
+### On the character sheet
+Players don't need to open the fruit item:
+- **Features tab**: a **Devil Fruit: <fruit>** section lists the fruit (with its charges) and one entry per ability
+  (Beast Form, Hybrid Form, Petrifying Gaze, Love Beam, Gear 2nd, Tree Surge…). Clicking an entry uses the fruit's own
+  ability, with the same charges, targeting, Midi workflow and animations. Each entry shows the fruit charges or the
+  ability's own uses; editing that number on the sheet changes the fruit's. GM-only tools stay on the fruit item.
+  Awakening abilities (Awakened Form, Gear Fifth, Forest Frenzy and Root Lash, Love Arrow Storm) only appear here once the
+  fruit is awakened.
+- **Spells tab**: fruit spells are listed under **Additional Spells** with the Devil Fruit DC/attack, paying fruit charges
+  (upcasting spends more). An awakening spell (Smoke's Explosive Plume) is listed only once the fruit is awakened.
+
+The entries are created, updated and removed automatically when a fruit is added, changed or deleted, and they come
+along into Beast Form and Gear 4th/5th. Turn it off with *Settings → Devil Fruit Automation → Fruit abilities on the
+Features and Spells tabs* (which removes the entries and hides the spells again).
+
+Numbers: `@devilfruit.dc` = 10 + ½ Willpower (↑), `@devilfruit.attack` = 2 + ½ Willpower. Paramecia charges = level (min 2),
+highest fruit spell level = ½ level (↑). Logia (Smoke) uses the Logia table: charges 2/2/3/3/4/4/5 at levels 1–7, then
+level − 2 (18 at 20th), highest spell level one higher (2nd at 1st, 9th from 15th); NPCs use the NPC charge table. Willpower comes from the One Piece Supplement (level + its Willpower bonus flag),
+so a level 5 character with +3 Willpower bonus has Willpower 8 and DC 14. Fruit saves, fruit-cast spells and beast/hybrid
+abilities all use that DC.
+
+Saves, damage and effects are rolled and applied by MidiQOL, so its workflow settings decide how automatic it is. For
+hands-off play turn on save checking, auto damage and auto-apply item effects (including the separate GM settings).
+
+### Zoan scaling
+Setting *Zoan scaling rules* picks the table (default **Encyclopedia**, Chapter 6 "Zoan Rules"):
+
+| | Encyclopedia (default) | D&DF module text |
+|---|---|---|
+| Beast HP | 8 × level | 6 / 7 / 8 × level for Uncommon–Rare / Very Rare / Legendary–Infernal |
+| Attack die (mixed types) | 1d10 (1d6) | d8 (d4) / d10 (d6) / d12 (d6) |
+| Zoan Evolution | no effect (no rarity tiers) | each one steps the rarity up |
+| Healing / temp HP features | 1d12 + 2 × level | unchanged |
+| Your ASIs | added to the beast's same scores (max 30), also for Hybrid boosts | — |
+| Proficiency at 5th | +3 | +2 |
+
+Both: attack dice 1/2/3/4 at levels 1/6/11/16; beast CR and proficiency bonus follow the level table (1/8 … 25);
+beast ability DCs use your Devil Fruit DC; Hybrid options 2/3/4/5/6 at 1/5/10/15/20, +1 per **Greater Hybrid** (stacks: add the advancement once per pick, or name one "Greater Hybrid (x2)"), +2 for **Greater Beast Evolution** (once). Drag them from the D&DF compendium; they appear in the Devil Fruit section of the Features tab and the Hybrid Form dialog lists where each option comes from.
+**Human Form: Zoan Ability Boost (once)** applies the one-time Human Form increase (half the modifier of the beast's
+highest score, rounded up, max 20) to the actor's base score. In True Awakened Form, the first three drops to 0 HP post a
+"fight off the beast" reminder for the DM.
+
+**NPCs** (CR-scaled) use the NPC table either way: HP 12 × CR, 1d12 (1d8), attack dice 1–6 by CR bracket, beast CR /
+proficiency 5/+3, 10/+4, 15/+5, 20/+6, 25/+8, 30/+9, beast ability DC 8 + proficiency + 4, and every Hybrid Form option.
+
+### NPC scaling
+Each fruit holder scales from the first of these it has:
+1. **GM-set level**: `game.devilFruits.setLevel(actor, 12)` (`0` clears it). Uses the player rules with Willpower = that level.
+2. **Character level** (player characters).
+3. **NPC class levels** (class items on an NPC sheet): player rules, Willpower = class levels.
+4. **NPC challenge rating**: the book's CR tables (DC/attack from ½ CR, charges 5–40 by CR, awakened at CR 16+).
+
+An NPC with none of these counts as level 1 and the GM gets a warning the first time it uses the fruit.
+`game.devilFruits.scalingReport()` whispers the GM a table of every fruit holder: level, what it scales by, DC and charges.
+While transformed (Beast Form, Gear 4th/5th) the numbers still come from the original actor, not the beast stat block's CR.
+
+## Animations
+Needs **Sequencer** plus **JB2A** (free or Patreon). Everything is skipped quietly if either is missing; each player can
+switch it off under *Settings → Devil Fruit Automation → Animations*.
+
+| Ability | Animation |
+|---|---|
+| Beast / Gear 4th / Gear 5th / revert | smoke puff |
+| Hybrid Form | smoke puff in and out · Awakened: golden burst + aura while it lasts |
+| Rubber Punch | stretch line + fist impact · Gear Second: flame aura while active · Gear Third: line + ground crack on hits · Elastic Defense: shield + line back to the attacker |
+| Tree Surge / Forest Frenzy | entangle burst and the tree **grows in** (the grow-in needs neither module) · Fell Tree: leaves + thrown trunk · Tree Walk: misty step out and in · Root Lash: entangle on each victim |
+| Petrifying Gaze | gaze strand, ground crack on a failed save · Love Beam: cone + hearts on the charmed · Arrow Storm: arrows + hearts · permanent stone: ground crack |
+| Smoke | Elemental Form in/out: smoke puff · Smoke Prison: smoke puff on each restrained creature |
+| Fruit spells | Entangle / Wall of Pines: roots on targets · Barkskin · Ironwood: shield · Heat Metal: flames · charm spells: strand + hearts |
+
+Trees are three top-down canopy images (`assets/tree-*.svg`), picked at random with random rotation and size.
+
+**Automated Animations**: the scripted abilities above have AA switched off on their activities, so nothing plays twice.
+Turn AA on for any of them in AA's menu on the item and AA takes over that activity's animation. Follow-up effects such
+as hearts, stone and tree growth still come from this module. Fruit spells use AA when AA's global menu has an entry for
+the spell, and this module's fallback otherwise.
+
+**Awakening** abilities check for an Awakening advancement on the actor (Paramecia / True / Cursed Zoan Awakening), CR 16+ NPCs,
+or the GM-only **Toggle Awakening (GM)** activity on the fruit. Until then the awakening abilities are hidden from the Features
+and Spells tabs; they appear by themselves when any of these unlocks them, and hide again if it's removed. They are still
+listed on the fruit item itself, where using one is blocked with a warning.
+
+Only the **Expanded Handbook** versions are built: Ankylosaurus (EHB), Nika (EHB), plus Lumberjack, Love and Smoke (one version
+each), and Kopi Kopi (Copycat), whose text ships with this module because no D&DF pack has it. The Ankylosaurus form is the expanded stat block (Tail + Ankylopogo). `refreshActorFruits` swaps an older
+non-EHB automated Ankylosaurus for the EHB one; an older Mythical Zoan Nika has no EHB equivalent and is left alone with a warning.
+Images exported from The Forge are pointed at the same files in your local install.
+
+### Hybrid Form options (enforced)
+The dialog only offers what the stat block has: **Speed and Senses** (if any speed beats yours or it has senses; its swim speed
+is opt-in), **Defenses and Vulnerabilities** (if it has any; never condition immunities), each **innate feature**, and each
+**natural weapon / special action** (never Multiattack or Spellcasting). Players must pick exactly their option count
+(level table + Greater Hybrid + Greater Beast Evolution + Awakening); only when the stat block runs out do the rest become +2 to STR/DEX/CON.
+Transform stays disabled until the choice is legal. NPCs always get Speed and Senses and Defenses and pick exactly one
+Feature and one Action, plus one more Feature or Action per extra option from advancements or Awakening. Actions use your own ability modifiers and DC; natural attacks become proficient unarmed attacks.
+
+## What each fruit does
+| Fruit | Automated |
+|---|---|
+| **Ankylosaurus (EHB)** | **Beast Form** (PB/dawn): real dnd5e transformation into the stat block, HP = 7×/8× level, attack dice 1–4 × d10/d12 by level, beast DCs = your DF DC, keeps INT/WIS/CHA, class, feats, merges saves/skills, size never shrinks, lasts ½ level hours. Reverts at 0 HP (excess damage carries over), when unconscious, on timeout, or via **Revert**. **Ankylopogo**: click where you land (within your walking speed); the token leaps there and every creature in the spaces you land in is targeted for the DEX save (DF DC, beast dice, no damage on a success). **Tail**: a failed STR save knocks the target prone (the standard Prone condition, cleared when it stands up). **Hybrid Form** (PB/dawn): dialog for size + 2–6 options (speeds & senses, defenses, a feature, an action scaled like the beast), unused options → +2 STR/DEX/CON, STR/DEX/CON boosted by beast mods (cap 30), lasts level minutes, ends when incapacitated/unconscious. **Awakened Form**: True (1 min, +50 HP, +level weapon damage, regen level/turn, extend with exhaustion, 1/long rest) or Cursed (permanent, +75 HP, +½ level damage, +2 options, size +1, two mental scores → 8, disadvantage on Persuasion, Beast/Hybrid locked). |
+| **Nika (EHB, rubber)** | Rubber Body immunities (lightning, non-magical bludgeoning) and 30 ft reach: every melee attack (unarmed strikes, clubs, reach weapons) can hit up to 30 ft away, enforced by MidiQOL's range check. **Rubber Punch** (30 ft, 1d6/2d6/3d6). **Elastic Defense** reaction prompts when you take ranged attack damage; attacker DEX save or takes half the attack's damage. **Gear 2nd** (5): speed ×3, +1d6 fire on unarmed strikes, exhaustion when it ends. **Gear 3rd** (5): 60×10 ft line attack, +6d6, hits pushed to the line's end and knocked prone (standard Prone condition), misses shoved aside, then half speed/damage for 1 min. **Gear 4th** (11): choose Boundman/Tankman/Snakeman (Beast Form rules); first use removes the Gear 2nd/3rd downsides. **Gear 5th** (awakened, 1/day): Nika form, 1 min by default (setting), extendable with exhaustion. |
+| **Lumberjack** | **Tree-Felling Strike** offered once per turn on an axe hit (+1d8 slashing, ignores non-magical resistance). **Tree Surge** (1): click to grow a tree tile within 30 ft. **Fell Tree** (bonus): 15 ft line, 2d8, removes your nearest tree. **Tree Walk** (bonus): click to emerge within 30 ft. Spells via charges with upcasting: Entangle 1, Barkskin 2, Heat Metal 2, Ironwood 3, Wall of Pines 5. **Forest Frenzy** (awakened, 1/day): place up to 10 trees within 60 ft, free Tree Surge for 1 min, **Root Lash** makes creatures within 5 ft of your trees DEX save (2d8 + restrained). Frenzy trees vanish when it ends. |
+| **Love** | **Petrifying Gaze**: WIS save → Flesh to Stone tracker starting at 1 failure (CON save each turn end, 3 ✗ petrified / 3 ✓ ends); saving makes the target immune 24 h; charm-immune creatures are skipped. **Gaze on a Love-Struck target** as a bonus action. **End Petrification** on targets (or everyone you petrified). **Love Beam** (3): 30 ft cone, WIS save → charmed 1 min, saves again when damaged or ending a turn without line of sight to you, immunity 24 h on a save. Spells: Charm Person 1 (upcast), Enthrall 2, Hold Person 2, Compulsion 4, Dominate Person 5. **Love Arrow Storm** (awakened, 1/day): everyone within 60 ft DEX save → charmed, WIS save each turn end, 3 ✗ = permanent stone. |
+| **Kopi Kopi (Copycat)** | **Copy Curse** (action): target one creature within 5 ft that has a devil fruit (pick which if it has several). For 1 minute you get a copy of its base fruit (no surges, never awakened), scaled to you and paying your Kopi Kopi charges (one pool). Copy Curse and Dispel stay usable; the Copycat Technique spells are blocked while a copy is active. **Dispel Copied Fruit** (bonus action) ends it early; deleting the timer or the copy also ends it. **Double Trouble** (awakened): two copies at once, the oldest is replaced by a third. Spells: Enhance Ability 1, Mirror Image 2, Bestow Curse 3, Polymorph 4, Skill Empowerment 5, True Polymorph 6. |
+| **Moku Moku (Smoke)** | **Logia Immunity**: immune to nonmagical bludgeoning, piercing and slashing; your fruit spells and abilities ignore damage resistances (dnd5e 6.1 damage rules, applied by MidiQOL too). **Smoke Strike**: melee weapon attacks reach 30 ft; Mage Hand at will. **Elemental Form (Gaseous)** (PB/long rest, ½ level minutes): fly = walk speed with hover, melee range +10 ft (40 ft with Smoke Strike), advantage on DEX saves and Stealth, ranged weapon attacks against you at disadvantage, immune to grapples and restraints, fruit spells cost 1 charge less and treat immunities as resistance (half damage). It ends automatically when you're incapacitated, stunned, paralyzed, petrified, unconscious or at 0 HP; **End Elemental Form** ends it by hand. **Smoke Screen**: Fog Cloud at 1st level for 0 charges, +1 charge per level above 1st. **Smoke Prison** (action): targets every creature inside your smoke, fog or cloud spell areas (or only your targets among them); STR save vs DF DC or restrained until that smoke disappears. Escape: `game.devilFruits.escape()` with the token selected rolls Strength (Athletics) against the DC. Spells: Misty Step 2, Gaseous Form 3, Stinking Cloud 3, Cloudkill 5, Investiture of Wind 6, Wind Walk 6. **Explosive Plume** (awakened, 1/day): Incendiary Cloud, no charges. |
+
+## Left to the table
+"Has felt attraction" for the gaze, advantage for averting eyes (use the roll dialog), the Gear 2nd extra attack, doubled
+damage to objects, what charmed creatures do, and timber/wooden objects other than the module's trees. Smoke: Smoke Strike's
+"on your turn" limit (the 30 ft reach is always on), counter-properties that block the Logia damage rules (such as rubber
+against lightning), squeezing through cracks, moving through creatures (and the 1d8 force when ending a turn there), and
+seastone or water ending Elemental Form. Seastone is not automated for any fruit, including the NPC rule that NPCs add
+their CON modifier to the seastone save.
+
+## Note on the One Piece Supplement
+Its Willpower roll-data wrapper drops the options dnd5e passes to `getRollData`, which makes `rollSavingThrow` / ability
+checks throw. This module re-wraps `getRollData` at `setup` and restores the missing data, so saves work while both are enabled.
