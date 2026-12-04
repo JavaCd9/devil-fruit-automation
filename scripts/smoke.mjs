@@ -4,7 +4,7 @@
  * disadvantage, immune to grapples and restraints, and fruit spells cost 1 charge less while it lasts.
  * Smoke Prison: creatures inside your smoke / fog / cloud spells make a STR save or are restrained until the smoke goes.
  */
-import { MODULE, C, eff, notify, gm, esc, chat, dfDC, dfLevel, fruitFlag, tokenOf, setTargets, isResponsibleGM } from "./common.mjs";
+import { MODULE, C, eff, moveKey, notify, gm, esc, chat, dfDC, dfLevel, fruitFlag, tokenOf, setTargets, isResponsibleGM } from "./common.mjs";
 
 export const MOKU = "moku";
 /** Spells whose area counts as your smoke (Fog Cloud, Stinking Cloud, Cloudkill, Incendiary Cloud, …). */
@@ -15,16 +15,22 @@ export const SMOKE_STRIKE = `((item.identifier ?? '').startsWith('dfa-') || ${re
 /** Gaseous Elemental Form: melee attack range +10 ft, on top of Smoke Strike's 30 ft. */
 const ELEMENTAL_REACH = `((item.identifier ?? '').startsWith('dfa-') || ${reach} >= 30 ? 10 : 40 - ${reach})`;
 
-/* dnd5e 6.1 damage rules, limited to the fruit's own spells and abilities (MidiQOL applies them too). */
-const FRUIT_DAMAGE = [{ o: "OR", v: [
-  { k: "item.flags.dnd5e.cachedFor", o: "contains", v: ".Activity.dfa" },
-  { k: "item.identifier", o: "startswith", v: "dfa-" }
-] }];
-const rule = (type, value = "ALL") => ({ key: "damage", type: `dnd5e.damage.${type}`, value, priority: 20, conditions: FRUIT_DAMAGE });
-/** Logia: devil fruit spells and features ignore damage resistances. */
-export const LOGIA_IGNORE_RESISTANCE = rule("ignore.resistance");
-/** Elemental Form: they also ignore immunities, dealing half damage instead (immunity becomes resistance). */
-const ELEMENTAL_DOWNGRADE = rule("downgrade");
+/** Logia: devil fruit spells and features ignore damage resistances (a flag on the holder; applied through MidiQOL below). */
+export const LOGIA_IGNORE_RESISTANCE = C(`flags.${MODULE}.logia`, "override", "1");
+/* MidiQOL's per-activity "ignore traits": idr = ignore resistance, ddi = treat immunity as resistance. */
+const OUR_TRAITS = ["idr", "ddi"];
+const isFruitDamage = item => String(item?.flags?.dnd5e?.cachedFor ?? "").includes(".Activity.dfa") || String(item?.system?.identifier ?? "").startsWith("dfa-");
+
+/** midi DamageRollComplete: a Logia's fruit spells ignore resistance; in Elemental Form, immunity only halves the damage. */
+function logiaTraits(workflow) {
+  const activity = workflow?.activity, actor = workflow?.actor;
+  const traits = activity?.midiProperties?.ignoreTraits;
+  if (!(traits instanceof Set) || !isFruitDamage(activity.item)) return;
+  for (const k of OUR_TRAITS) traits.delete(k);
+  if (!actor?.flags?.[MODULE]?.logia) return;
+  traits.add("idr");
+  if (inElementalForm(actor)) traits.add("ddi");
+}
 /** Statuses that end Elemental Form (incapacitated, or any condition that includes it). */
 const ENDS_FORM = new Set(["incapacitated", "unconscious", "paralyzed", "petrified", "stunned", "dead"]);
 
@@ -36,25 +42,28 @@ export const inElementalForm = actor => !!actor?.effects.some(isElemental);
 /* ---------------------------------------------------------------- */
 
 export async function elementalForm(actor, item) {
-  const old = actor.effects.filter(e => e.flags?.[MODULE]?.elemental).map(e => e.id);
-  if (old.length) await actor.deleteEmbeddedDocuments("ActiveEffect", old);
+  const oldEffects = actor.effects.filter(e => e.flags?.[MODULE]?.elemental);
+  // Did the form turn hover on (so it should turn it off again)? Carried over when the form is re-entered.
+  const hoverSet = oldEffects.some(e => e.flags[MODULE].hoverSet) || !actor._source.system.attributes?.movement?.hover;
+  const old = oldEffects.map(e => e.id);
+  if (old.length) await actor.deleteEmbeddedDocuments("ActiveEffect", old, { dfaKeepHover: true });
   const mv = actor.system.attributes.movement ?? {};
   const walk = Number(mv.speeds?.walk ?? mv.walk) || 30;
-  const flyKey = mv.speeds ? "system.attributes.movement.speeds.fly" : "system.attributes.movement.fly";
+  const flyKey = moveKey("fly");
   const minutes = Math.max(1, Math.ceil(dfLevel(actor) / 2));
+  if (!actor._source.system.attributes?.movement?.hover) await actor.update({ "system.attributes.movement.hover": true });
   await actor.createEmbeddedDocuments("ActiveEffect", [eff({
     name: "Gaseous Elemental Form", img: "icons/magic/air/fog-gas-smoke-swirling-gray.webp", seconds: minutes * 60, origin: item.uuid,
-    flags: { elemental: "gaseous", fruitItem: item.id },
+    // DAE 13 can't set the hover flag through an effect, so it's set here and cleared when the effect ends.
+    flags: { elemental: "gaseous", fruitItem: item.id, hoverSet },
     changes: [
       C(flyKey, "upgrade", walk, 30),
-      C("system.attributes.movement.hover", "override", "true", 30),
       C("flags.midi-qol.range.mwak", "override", ELEMENTAL_REACH, 40),
       C("flags.midi-qol.advantage.ability.save.dex", "override", "1"),
       C("flags.midi-qol.advantage.skill.ste", "override", "1"),
       C("flags.midi-qol.grants.disadvantage.attack.rwak", "override", "1"),
       C("system.traits.ci.value", "add", "grappled"),
-      C("system.traits.ci.value", "add", "restrained"),
-      ELEMENTAL_DOWNGRADE
+      C("system.traits.ci.value", "add", "restrained")
     ],
     desc: `Smoke body for ${minutes} minute(s): fly ${walk} ft (hover), melee attack range +10 ft, advantage on DEX saves and Stealth, ranged weapon attacks against you have disadvantage, immune to nonmagical grapples and restraints, move through creatures' spaces (ending your turn in one: shunted back, 1d8 force). Fruit spells cost 1 charge less and ignore damage immunities (half damage instead). Ends if you are incapacitated, fall unconscious, touch seastone or are submerged in water.`
   })]);
@@ -205,6 +214,7 @@ async function releaseArea(doc) {
 
 export function registerSmokeHooks() {
   Hooks.on("dnd5e.activityConsumption", elementalDiscount);
+  Hooks.on("midi-qol.DamageRollComplete", workflow => { try { logiaTraits(workflow); } catch (err) { console.error(MODULE, err); } });
   // Elemental Form ends when you are incapacitated or fall unconscious (responsible GM).
   const endIfDown = actor => {
     if (!isResponsibleGM() || !(actor instanceof Actor) || !inElementalForm(actor)) return;
@@ -217,6 +227,13 @@ export function registerSmokeHooks() {
   Hooks.on("createActiveEffect", e => endIfDown(e.parent));
   Hooks.on("updateActiveEffect", e => endIfDown(e.parent));
   Hooks.on("updateActor", a => endIfDown(a));
+  // Elemental Form over: stop hovering (if the form turned it on).
+  Hooks.on("deleteActiveEffect", (effect, opts, userId) => {
+    const f = effect.flags?.[MODULE];
+    const actor = effect.parent;
+    if (userId !== game.user.id || opts?.dfaKeepHover || !f?.elemental || !f.hoverSet || !(actor instanceof Actor)) return;
+    if (!actor.effects.some(e => e.id !== effect.id && e.flags?.[MODULE]?.elemental)) actor.update({ "system.attributes.movement.hover": false }).catch(() => null);
+  });
   Hooks.on("deleteMeasuredTemplate", doc => releaseArea(doc).catch(err => console.error(MODULE, err)));
   Hooks.on("deleteRegion", doc => releaseArea(doc).catch(err => console.error(MODULE, err)));
 }

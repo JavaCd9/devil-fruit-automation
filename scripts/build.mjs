@@ -50,7 +50,7 @@ function A(key, type, name, o = {}) {
   } else if (type === "damage") {
     a.damage = { critical: { allow: false, bonus: "" }, parts: o.damage };
   } else if (type === "cast") {
-    a.spell = { uuid: o.spell, ability: "", challenge: { attack: "@devilfruit.attack", save: "@devilfruit.dc", override: true }, level: null, properties: ["material"], spellbook: true };
+    a.spell = { uuid: o.spell, ability: "", challenge: { attack: null, save: null, override: true } /* set per holder by the sheet sync (dnd5e 5 takes numbers only) */, level: null, properties: ["material"], spellbook: true };
   }
   return a;
 }

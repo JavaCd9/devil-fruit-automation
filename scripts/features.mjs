@@ -1,6 +1,6 @@
 /* Handlers for Nika (EHB rubber), Lumberjack and Love fruits, plus the save trackers they rely on. */
 import {
-  MODULE, C, eff, notify, gm, esc, chat, confirm, dfDC, dfLevel, isAwakened, isResponsibleGM,
+  MODULE, C, eff, moveKey, notify, gm, esc, chat, confirm, dfDC, dfLevel, isAwakened, isResponsibleGM,
   tokenOf, tokensWithin, distance, setTargets, pickPoint, hasLineOfSight
 } from "./common.mjs";
 import { aid } from "./build.mjs";
@@ -22,7 +22,7 @@ export async function gearSecond(actor, item) {
   const changes = [];
   for (const k of ["walk", "fly", "swim", "climb", "burrow"]) {
     const v = Number(mv.speeds?.[k] ?? mv[k]) || 0;
-    if (v > 0) changes.push(C(`system.attributes.movement.speeds.${k}`, "override", v * 3, 60));
+    if (v > 0) changes.push(C(moveKey(k), "override", v * 3, 60));
   }
   await actor.createEmbeddedDocuments("ActiveEffect", [eff({
     name: "Gear Second", img: "icons/magic/fire/flame-burning-skeleton-explosion.webp", seconds: 60, changes,
@@ -38,7 +38,7 @@ export async function gearThird(actor, item, activity, workflow) {
       name: "Gear Third Recoil", img: "icons/magic/control/debuff-energy-hold-levitate-yellow.webp", seconds: 60,
       changes: ["walk", "fly", "swim", "climb", "burrow"].map(k => {
         const v = Number(actor.system.attributes.movement?.speeds?.[k] ?? actor.system.attributes.movement?.[k]) || 0;
-        return v ? C(`system.attributes.movement.speeds.${k}`, "override", Math.floor(v / 2), 60) : null;
+        return v ? C(moveKey(k), "override", Math.floor(v / 2), 60) : null;
       }).filter(Boolean),
       flags: { gear3Recoil: true }, desc: "Attack damage and speed halved for 1 minute."
     })]);
@@ -347,12 +347,7 @@ export function registerFeatureHooks() {
       if (ids.length) await scene.deleteEmbeddedDocuments("Tile", ids);
     }
   });
-  // Expired (v14 native) frenzy / gear effects: delete so the hooks above run.
-  Hooks.on("updateActiveEffect", (effect, changes) => {
-    if (!isResponsibleGM() || changes?.duration?.expired !== true) return;
-    const f = effect.flags?.[MODULE];
-    if (f?.frenzy || f?.gear2 || f?.gear3Recoil || f?.tracker) effect.delete();
-  });
+  // Frenzy / Gear effects that run out are deleted by the module's expiry check, so the hooks above run.
 
   /* ---------------- Damage roll modifiers (MidiQOL) ---------------- */
   Hooks.on("midi-qol.DamageRollComplete", async workflow => {

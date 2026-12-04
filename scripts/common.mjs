@@ -181,28 +181,82 @@ export function isAwakened(actor, item) {
 }
 
 /* ---------------------------------------------------------------- */
-/*  Active effects (Foundry v14 / dnd5e 6 shape)                     */
+/*  Active effects (Foundry v13 / dnd5e 5 shape)                     */
 /* ---------------------------------------------------------------- */
 
-export const C = (key, type, value, priority = 20) => ({ key, type, value: String(value), priority });
+/* Change modes by name (CONST.ACTIVE_EFFECT_MODES: custom 0, multiply 1, add 2, downgrade 3, upgrade 4, override 5). */
+const MODES = { custom: 0, multiply: 1, add: 2, downgrade: 3, upgrade: 4, override: 5 };
+export const C = (key, type, value, priority = 20) => ({ key, mode: MODES[type] ?? MODES.add, value: String(value), priority });
+
+/** Actor movement key (dnd5e 5: system.attributes.movement.walk). */
+export const moveKey = k => `system.attributes.movement.${k}`;
 
 /**
  * eff({ id?, name, img, changes, statuses, seconds|rounds, transfer, flags, special, desc, origin })
- * `special` are DAE special durations (e.g. "isDamaged"); turnStart/turnEnd use v14 native expiry.
+ * `special` are DAE special durations (e.g. "isDamaged"). Foundry 13 doesn't expire effects by itself; this module's
+ * timed effects are ended by its own expiry check (see registerExpiry).
  */
 export function eff(o) {
-  const duration = { value: null, units: "seconds", expiry: null };
-  if (o.rounds) Object.assign(duration, { value: o.rounds, units: "rounds", expiry: o.expiry ?? "turnStart" });
-  else if (o.seconds) Object.assign(duration, { value: o.seconds, units: "seconds", expiry: null });
+  const duration = { startTime: globalThis.game?.time?.worldTime ?? 0 };
+  if (o.rounds) {
+    const combat = globalThis.game?.combat;
+    Object.assign(duration, { rounds: o.rounds, combat: combat?.id ?? null, startRound: combat?.round ?? 0, startTurn: combat?.turn ?? 0 });
+  } else if (o.seconds) duration.seconds = o.seconds;
   const e = {
     name: o.name, img: o.img ?? "icons/svg/aura.svg", transfer: !!o.transfer, disabled: false,
     statuses: o.statuses ?? [], description: o.desc ?? "",
-    system: { changes: o.changes ?? [] }, duration, showIcon: o.showIcon ?? 2,
+    changes: o.changes ?? [], duration,
     flags: { dae: { specialDuration: o.special ?? [], stackable: o.stackable ?? "noneName", showIcon: true }, [MODULE]: o.flags ?? {} }
   };
   if (o.id) e._id = o.id;
   if (o.origin) e.origin = o.origin;
   return e;
+}
+
+/* ---------------------------------------------------------------- */
+/*  Effect expiry (Foundry 13 has none built in)                     */
+/* ---------------------------------------------------------------- */
+
+const expiryHandlers = [];
+/** Register `fn(effect)` to run when one of this module's effects runs out; return true to keep the effect (handled). */
+export const onEffectExpired = fn => expiryHandlers.push(fn);
+
+const ending = new Set();
+function timedOut(e) {
+  const d = e._source?.duration ?? e.duration;
+  if (!d || e.disabled || !(MODULE in (e.flags ?? {}))) return false;
+  // Computed here: Foundry's duration.remaining is only refreshed when the effect is prepared again.
+  if (d.seconds) return game.time.worldTime >= (d.startTime ?? 0) + d.seconds;
+  if (d.rounds) {
+    const combat = game.combats.get(d.combat) ?? game.combat;
+    if (!combat) return false;
+    const now = combat.round + (combat.turn ?? 0) / Math.max(1, combat.turns.length);
+    const end = (d.startRound ?? 0) + d.rounds + (d.startTurn ?? 0) / Math.max(1, combat.turns.length);
+    return now >= end;
+  }
+  return false;
+}
+async function sweepExpired() {
+  if (!isResponsibleGM()) return;
+  const actors = new Set([...game.actors, ...(canvas?.tokens?.placeables.filter(t => !t.document.actorLink).map(t => t.actor) ?? [])]);
+  for (const a of actors) for (const e of a?.effects ?? []) {
+    if (ending.has(e.uuid) || !timedOut(e)) continue;
+    ending.add(e.uuid);
+    try {
+      let kept = false;
+      for (const fn of expiryHandlers) if (await fn(e)) { kept = true; break; }
+      if (!kept && a.effects.has(e.id)) await e.delete();
+    } catch (err) { console.error(MODULE, "effect expiry", err); }
+    finally { ending.delete(e.uuid); }
+  }
+}
+/** End this module's timed effects when game time passes or combat turns advance. */
+export function registerExpiry() {
+  let queued = null;
+  const sweep = () => { clearTimeout(queued); queued = setTimeout(() => sweepExpired().catch(err => console.error(MODULE, err)), 100); };
+  Hooks.on("updateWorldTime", sweep);
+  Hooks.on("updateCombat", sweep);
+  Hooks.on("deleteCombat", sweep);
 }
 
 /* ---------------------------------------------------------------- */

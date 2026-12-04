@@ -5,7 +5,7 @@
  * animations and handlers all stay on the fruit item. Its uses mirror the fruit's (or the activity's own) and edits
  * made to them on the sheet are written back.
  */
-import { MODULE, fruitFlag, notify, isAwakened } from "./common.mjs";
+import { MODULE, OP_MODULE, fruitFlag, notify, isAwakened, dfDC, dfAttack } from "./common.mjs";
 
 export const enabled = () => { try { return game.settings.get(MODULE, "sheetLinks"); } catch { return true; } };
 const isFruit = i => !!fruitFlag(i)?.fruit;
@@ -110,17 +110,43 @@ async function doSync(actor) {
   if (update.length) await actor.updateEmbeddedDocuments("Item", update, opts);
   if (create.length) await actor.createEmbeddedDocuments("Item", create, { ...opts, keepId: true });
 
-  // Fruit spells on the Spells tab (an awakening spell only once the fruit is awakened).
+  // Fruit spells on the Spells tab (an awakening spell only once the fruit is awakened), cast with this holder's
+  // Devil Fruit DC and attack bonus (dnd5e 5 stores them as fixed numbers on the cast activity).
+  const dc = dfDC(actor), attack = dfAttack(actor);
   for (const f of fruits) {
+    // dnd5e creates the cached spells in the background when the fruit is added; updating the cast activities before
+    // that finishes makes it create a second set. Wait for them, then clear any duplicates.
+    await cachedSpellsReady(f);
+    await dedupeCachedSpells(actor, f);
     const changes = {};
     for (const act of f.system.activities ?? []) {
       if (act.type !== "cast") continue;
       const want = on && !locked(f, act);
       if (act.spell?.spellbook !== want) changes[`system.activities.${act.id}.spell.spellbook`] = want;
+      const ch = act.spell?.challenge ?? {};
+      if (ch.save !== dc || ch.attack !== attack || !ch.override) changes[`system.activities.${act.id}.spell.challenge`] = { attack, save: dc, override: true };
     }
     if (Object.keys(changes).length) await f.update(changes, { dfaLink: true });
   }
   if (create.length || update.length || del.length) actor.sheet?.rendered && actor.sheet.render();
+}
+
+const casts = f => (f.system.activities ?? []).filter(a => a.type === "cast");
+async function cachedSpellsReady(fruit, ms = 3000) {
+  for (let t = 0; t < ms && casts(fruit).some(a => !a.cachedSpell); t += 100) await new Promise(r => setTimeout(r, 100));
+}
+/** Keep one cached spell per fruit cast activity. */
+async function dedupeCachedSpells(actor, fruit) {
+  const extra = [], refresh = [];
+  for (const act of casts(fruit)) {
+    const keep = act.cachedSpell;
+    const same = actor.items.filter(i => i.getFlag("dnd5e", "cachedFor") === act.relativeUUID);
+    for (const i of same) if (i !== keep) extra.push(i.id);
+    if (keep && same.length > 1) refresh.push([keep, act]);
+  }
+  if (extra.length) await actor.deleteEmbeddedDocuments("Item", extra, { dfaLink: true });
+  // The copy kept may be the older one: bring its spell changes (DC, attack, level) up to date.
+  for (const [spell, act] of refresh) await spell.effects.get(act.constructor.ENCHANTMENT_ID)?.update({ changes: act.getSpellChanges() });
 }
 
 /** The fruit and the activity a linked ability stands for. */
@@ -203,8 +229,12 @@ export function registerLinkHooks() {
   Hooks.on("updateActor", (actor, changes, opts, userId) => {
     if (!mine(userId) || !hasFruit(actor)) return;
     const f = foundry.utils.flattenObject(changes);
-    if (Object.keys(f).some(k => k.startsWith(`flags.${MODULE}.awakened`) || k.startsWith(`flags.${MODULE}.-=awakened`) || k.startsWith("system.details.cr") || k.startsWith("system.details.level") || k.startsWith(`flags.${MODULE}.level`))) syncLinked(actor);
+    if (Object.keys(f).some(k => k.startsWith(`flags.${MODULE}.awakened`) || k.startsWith(`flags.${MODULE}.-=awakened`) || k.startsWith("system.details.cr") || k.startsWith("system.details.level") || k.startsWith(`flags.${MODULE}.level`) || k.startsWith(`flags.${OP_MODULE}`))) syncLinked(actor);
   });
+  // Class levels change the Devil Fruit DC and attack bonus stored on the fruit spells.
+  const classItem = i => i?.type === "class" || i?.type === "subclass";
+  for (const h of ["createItem", "deleteItem"]) Hooks.on(h, (item, opts, userId) => { if (mine(userId) && classItem(item) && hasFruit(item.actor)) syncLinked(item.actor); });
+  Hooks.on("updateItem", (item, changes, opts, userId) => { if (mine(userId) && classItem(item) && hasFruit(item.actor) && foundry.utils.hasProperty(changes, "system.levels")) syncLinked(item.actor); });
 }
 
 /** Bring every owned fruit holder up to date (on ready and when the setting changes). */

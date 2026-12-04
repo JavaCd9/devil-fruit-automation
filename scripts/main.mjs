@@ -1,10 +1,10 @@
 /**
- * Devil Fruit Automation — Foundry v14 / dnd5e 6 / MidiQOL / DAE.
+ * Devil Fruit Automation — Foundry v13 / dnd5e 5 / MidiQOL 13 / DAE 13 (the v13 branch; main targets Foundry 14).
  * Automates Ankylosaurus, Nika (Mythical Zoan + EHB rubber), Kato Kato (Lumberjack), Mero Mero (Love), Kopi Kopi (Copycat)
  * and Moku Moku (Smoke)
  * from Dungeons & Devilfruits Expanded.
  */
-import { MODULE, ITEM_PACK, notify, rollData, registerSocket, registerOp, isAwakened, fruitFlag, scaling, esc } from "./common.mjs";
+import { MODULE, ITEM_PACK, notify, rollData, registerSocket, registerOp, isAwakened, fruitFlag, scaling, esc, registerExpiry } from "./common.mjs";
 import { buildCompendiums, refreshActorFruits } from "./build.mjs";
 import * as Z from "./zoan.mjs";
 import * as F from "./features.mjs";
@@ -117,6 +117,7 @@ registerOp("revert", Z.gmRevert);
 Hooks.once("socketlib.ready", () => registerSocket());
 
 Hooks.once("ready", async () => {
+  registerExpiry();
   Z.registerZoanHooks();
   L.registerLinkHooks();
   K.registerCopycatHooks();

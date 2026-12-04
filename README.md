@@ -1,6 +1,9 @@
 # Devil Fruit Automation (D&DF Expanded)
 
-Foundry v14 / dnd5e 6.1 automation for six fruits from **Dungeons & Devilfruits Expanded**, built on MidiQOL, DAE and socketlib.
+Foundry **v13** / dnd5e 5.x automation for six fruits from **Dungeons & Devilfruits Expanded**, built on MidiQOL, DAE and socketlib.
+
+> **This is the Foundry 13 build** (branch `v13`, releases tagged `-v13`). For Foundry 14 / dnd5e 6.1 use the `main` branch.
+> Foundry 13 manifest URL: `https://raw.githubusercontent.com/JavaCd9/devil-fruit-automation/v13/module.json`
 Fruit text and stat blocks are copied at load time from your installed D&DF modules; this module only adds activities, effects and scripts.
 
 ## Install / use
@@ -115,7 +118,7 @@ Feature and one Action, plus one more Feature or Action per extra option from ad
 | **Lumberjack** | **Tree-Felling Strike** offered once per turn on an axe hit (+1d8 slashing, ignores non-magical resistance). **Tree Surge** (1): click to grow a tree tile within 30 ft. **Fell Tree** (bonus): 15 ft line, 2d8, removes your nearest tree. **Tree Walk** (bonus): click to emerge within 30 ft. Spells via charges with upcasting: Entangle 1, Barkskin 2, Heat Metal 2, Ironwood 3, Wall of Pines 5. **Forest Frenzy** (awakened, 1/day): place up to 10 trees within 60 ft, free Tree Surge for 1 min, **Root Lash** makes creatures within 5 ft of your trees DEX save (2d8 + restrained). Frenzy trees vanish when it ends. |
 | **Love** | **Petrifying Gaze**: WIS save → Flesh to Stone tracker starting at 1 failure (CON save each turn end, 3 ✗ petrified / 3 ✓ ends); saving makes the target immune 24 h; charm-immune creatures are skipped. **Gaze on a Love-Struck target** as a bonus action. **End Petrification** on targets (or everyone you petrified). **Love Beam** (3): 30 ft cone, WIS save → charmed 1 min, saves again when damaged or ending a turn without line of sight to you, immunity 24 h on a save. Spells: Charm Person 1 (upcast), Enthrall 2, Hold Person 2, Compulsion 4, Dominate Person 5. **Love Arrow Storm** (awakened, 1/day): everyone within 60 ft DEX save → charmed, WIS save each turn end, 3 ✗ = permanent stone. |
 | **Kopi Kopi (Copycat)** | **Copy Curse** (action): target one creature within 5 ft that has a devil fruit (pick which if it has several). For 1 minute you get a copy of its base fruit (no surges, never awakened), scaled to you and paying your Kopi Kopi charges (one pool). Copy Curse and Dispel stay usable; the Copycat Technique spells are blocked while a copy is active. **Dispel Copied Fruit** (bonus action) ends it early; deleting the timer or the copy also ends it. **Double Trouble** (awakened): two copies at once, the oldest is replaced by a third. Spells: Enhance Ability 1, Mirror Image 2, Bestow Curse 3, Polymorph 4, Skill Empowerment 5, True Polymorph 6. |
-| **Moku Moku (Smoke)** | **Logia Immunity**: immune to nonmagical bludgeoning, piercing and slashing; your fruit spells and abilities ignore damage resistances (dnd5e 6.1 damage rules, applied by MidiQOL too). **Smoke Strike**: melee weapon attacks reach 30 ft; Mage Hand at will. **Elemental Form (Gaseous)** (PB/long rest, ½ level minutes): fly = walk speed with hover, melee range +10 ft (40 ft with Smoke Strike), advantage on DEX saves and Stealth, ranged weapon attacks against you at disadvantage, immune to grapples and restraints, fruit spells cost 1 charge less and treat immunities as resistance (half damage). It ends automatically when you're incapacitated, stunned, paralyzed, petrified, unconscious or at 0 HP; **End Elemental Form** ends it by hand. **Smoke Screen**: Fog Cloud at 1st level for 0 charges, +1 charge per level above 1st. **Smoke Prison** (action): targets every creature inside your smoke, fog or cloud spell areas (or only your targets among them); STR save vs DF DC or restrained until that smoke disappears. Escape: `game.devilFruits.escape()` with the token selected rolls Strength (Athletics) against the DC. Spells: Misty Step 2, Gaseous Form 3, Stinking Cloud 3, Cloudkill 5, Investiture of Wind 6, Wind Walk 6. **Explosive Plume** (awakened, 1/day): Incendiary Cloud, no charges. |
+| **Moku Moku (Smoke)** | **Logia Immunity**: immune to nonmagical bludgeoning, piercing and slashing; your fruit spells and abilities ignore damage resistances (applied by MidiQOL). **Smoke Strike**: melee weapon attacks reach 30 ft; Mage Hand at will. **Elemental Form (Gaseous)** (PB/long rest, ½ level minutes): fly = walk speed with hover, melee range +10 ft (40 ft with Smoke Strike), advantage on DEX saves and Stealth, ranged weapon attacks against you at disadvantage, immune to grapples and restraints, fruit spells cost 1 charge less and treat immunities as resistance (half damage). It ends automatically when you're incapacitated, stunned, paralyzed, petrified, unconscious or at 0 HP; **End Elemental Form** ends it by hand. **Smoke Screen**: Fog Cloud at 1st level for 0 charges, +1 charge per level above 1st. **Smoke Prison** (action): targets every creature inside your smoke, fog or cloud spell areas (or only your targets among them); STR save vs DF DC or restrained until that smoke disappears. Escape: `game.devilFruits.escape()` with the token selected rolls Strength (Athletics) against the DC. Spells: Misty Step 2, Gaseous Form 3, Stinking Cloud 3, Cloudkill 5, Investiture of Wind 6, Wind Walk 6. **Explosive Plume** (awakened, 1/day): Incendiary Cloud, no charges. |
 
 ## Left to the table
 "Has felt attraction" for the gaze, advantage for averting eyes (use the roll dialog), the Gear 2nd extra attack, doubled
@@ -124,6 +127,16 @@ damage to objects, what charmed creatures do, and timber/wooden objects other th
 against lightning), squeezing through cracks, moving through creatures (and the 1d8 force when ending a turn there), and
 seastone or water ending Elemental Form. Seastone is not automated for any fruit, including the NPC rule that NPCs add
 their CON modifier to the seastone save.
+
+## Foundry 13 notes
+Tested on Foundry 13.351, dnd5e 5.3.3, MidiQOL 13.0.74 and DAE 13.0.34.
+- The module ends timed fruit effects itself when world time or combat rounds run out (Gear Second/Third, Elemental Form,
+  Forest Frenzy, Root Lash, Love trackers, Zoan forms), so no Times Up module is needed.
+- The Logia rules ("your fruit damage ignores resistance", and "immunity counts as resistance" in Elemental Form) use
+  MidiQOL's damage-trait options, so MidiQOL must be the one applying damage.
+- Elemental Form turns the token's hover on directly, because DAE 13 can't set true/false movement values.
+- Fruit spells use the holder's Devil Fruit DC and attack bonus. The module rewrites them on the fruit's cast activities
+  whenever the holder's level, CR or fruit flags change.
 
 ## Note on the One Piece Supplement
 Its Willpower roll-data wrapper drops the options dnd5e passes to `getRollData`, which makes `rollSavingThrow` / ability

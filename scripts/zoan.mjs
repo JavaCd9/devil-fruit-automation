@@ -1,7 +1,8 @@
 /* Zoan Beast / Hybrid / Awakened forms, plus Gear Fourth / Fifth (which use Beast Form rules). */
 import {
   MODULE, C, eff, notify, gm, esc, formDialog, selectField, checkField, chat, dfLevel, dfDC,
-  hybridOptionCount, isAwakened, isResponsibleGM, confirm, beastScaling, hybridAdvancements, isNPC, zoanRules, tokenOf, distance, pickPoint, setTargets
+  hybridOptionCount, isAwakened, isResponsibleGM, confirm, beastScaling, hybridAdvancements, isNPC, zoanRules, tokenOf, distance, pickPoint, setTargets,
+  moveKey, onEffectExpired
 } from "./common.mjs";
 import { FX, landing } from "./fx.mjs";
 
@@ -361,7 +362,7 @@ export async function hybridForm(actor, item, { awakening = null, lowered = [] }
       if (k === "swim" && !(res.swim ?? []).includes("yes")) continue;
       const val = Number(mv.speeds?.[k] ?? mv[k]) || 0;
       const own = Number(actor.system.attributes.movement?.speeds?.[k] ?? actor.system.attributes.movement?.[k]) || 0;
-      if (val > own) changes.push(C(`system.attributes.movement.speeds.${k}`, "upgrade", val));
+      if (val > own) changes.push(C(moveKey(k), "upgrade", val));
     }
     const sn = beast.system.attributes.senses ?? {};
     for (const k of ["darkvision", "blindsight", "tremorsense", "truesight"]) {
@@ -405,12 +406,12 @@ export async function hybridForm(actor, item, { awakening = null, lowered = [] }
     name = `True Zoan Awakening (${beast.name})`; seconds = 60; img = "icons/magic/light/explosion-star-glow-orange.webp";
     extra.extendable = true;
     changes.push(C("system.attributes.hp.bonuses.overall", "add", 50),
-      C("system.rolls.damage.mwak.bonus", "add", `+ ${L}`), C("system.rolls.damage.rwak.bonus", "add", `+ ${L}`),
+      C("system.bonuses.mwak.damage", "add", `+ ${L}`), C("system.bonuses.rwak.damage", "add", `+ ${L}`),
       C("flags.midi-qol.OverTime", "override", `turn=start,damageRoll=${L},damageType=healing,label=Awakened Regeneration`, 20));
   } else if (awakening === "cursed") {
     name = `Cursed Zoan Awakening (${beast.name})`; seconds = null; img = "icons/magic/death/skull-horned-worn-fire-blue.webp";
     changes.push(C("system.attributes.hp.bonuses.overall", "add", 75),
-      C("system.rolls.damage.mwak.bonus", "add", `+ ${Math.ceil(L / 2)}`), C("system.rolls.damage.rwak.bonus", "add", `+ ${Math.ceil(L / 2)}`),
+      C("system.bonuses.mwak.damage", "add", `+ ${Math.ceil(L / 2)}`), C("system.bonuses.rwak.damage", "add", `+ ${Math.ceil(L / 2)}`),
       C("flags.midi-qol.disadvantage.skill.per", "override", 1));
     for (const k of lowered) changes.push(C(`system.abilities.${k}.value`, "override", 8, 50));
   }
@@ -482,17 +483,13 @@ async function offerExtension(effect) {
   if (!ok) return false;
   const ex = Math.min(6, (actor.system.attributes.exhaustion ?? 0) + 1);
   await actor.update({ "system.attributes.exhaustion": ex });
-  await effect.update({ duration: { value: 60, units: "seconds", expiry: null, expired: false }, start: { time: game.time.worldTime } });
+  await effect.update({ "duration.seconds": 60, "duration.startTime": game.time.worldTime });
   return true;
 }
 
 export function registerZoanHooks() {
-  // v14 native expiry suppresses timed-out effects instead of deleting them: end our forms properly.
-  Hooks.on("updateActiveEffect", async (effect, changes) => {
-    if (!isResponsibleGM() || changes?.duration?.expired !== true || !effect.flags?.[MODULE]?.form) return;
-    if (effect.flags[MODULE].form.extendable && await offerExtension(effect)) return;
-    await effect.delete();
-  });
+  // A form running out: offer the extension where it has one; otherwise the expiry check deletes it (ending the form).
+  onEffectExpired(async effect => !!effect.flags?.[MODULE]?.form?.extendable && await offerExtension(effect));
   Hooks.on("deleteActiveEffect", effect => { if (isResponsibleGM()) onFormEnded(effect); });
 
   // Beast Form ends at 0 HP (excess damage carries over) or when unconscious; Hybrid ends when incapacitated/unconscious.
