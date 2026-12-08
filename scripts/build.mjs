@@ -6,6 +6,7 @@
 import { MODULE, EXP_PACK, BASE_PACK, ITEM_PACK, ACTOR_PACK, C, eff, notify } from "./common.mjs";
 import { kopiItemData } from "./copycat.mjs";
 import { SMOKE_STRIKE, LOGIA_IGNORE_RESISTANCE } from "./smoke.mjs";
+import { buildNpcs } from "./npcs.mjs";
 
 /* ---------------------------------------------------------------- */
 /*  Activity builder (dnd5e 6 schema; omitted fields use defaults)   */
@@ -14,7 +15,7 @@ import { SMOKE_STRIKE, LOGIA_IGNORE_RESISTANCE } from "./smoke.mjs";
 export const aid = key => ("dfa" + key.replace(/[^A-Za-z0-9]/g, "") + "0000000000000000").slice(0, 16);
 const part = (formula, types) => ({ number: null, denomination: null, bonus: "", types, custom: { enabled: true, formula }, scaling: { mode: "", number: null, formula: "" } });
 
-function A(key, type, name, o = {}) {
+export function A(key, type, name, o = {}) {
   const a = {
     _id: aid(key), type, name, img: o.img ?? "", sort: o.sort ?? 0,
     activation: { type: o.act ?? "action", value: ["none", "special"].includes(o.act) ? null : 1, condition: o.cond ?? "", override: false },
@@ -387,8 +388,10 @@ export async function buildCompendiums() {
     items.push(it);
   }
   await Item.implementation.createDocuments(items, { pack: itemPack.collection, keepId: true });
+  let npcs = 0;
+  try { npcs = await buildNpcs(ensurePack); } catch (err) { console.error(MODULE, err); notify(`Couldn't build the NPC compendium: ${err.message}`, "error"); }
   await game.settings.set(MODULE, "builtVersion", game.modules.get(MODULE).version);
-  notify(`Built ${items.length} automated fruits in "${itemPack.title}". Drag them onto characters.`);
+  notify(`Built ${items.length} automated fruits in "${itemPack.title}"${npcs ? ` and ${npcs} NPCs in "D&DF NPCs (Automated)"` : ""}.`);
 }
 
 /** Replace an actor's existing copy of an automated fruit with the latest compendium version (keeps charges spent). */

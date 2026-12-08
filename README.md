@@ -117,6 +117,39 @@ Feature and one Action, plus one more Feature or Action per extra option from ad
 | **Kopi Kopi (Copycat)** | **Copy Curse** (action): target one creature within 5 ft that has a devil fruit (pick which if it has several). For 1 minute you get a copy of its base fruit (no surges, never awakened), scaled to you and paying your Kopi Kopi charges (one pool). Copy Curse and Dispel stay usable; the Copycat Technique spells are blocked while a copy is active. **Dispel Copied Fruit** (bonus action) ends it early; deleting the timer or the copy also ends it. **Double Trouble** (awakened): two copies at once, the oldest is replaced by a third. Spells: Enhance Ability 1, Mirror Image 2, Bestow Curse 3, Polymorph 4, Skill Empowerment 5, True Polymorph 6. |
 | **Moku Moku (Smoke)** | **Logia Immunity**: immune to nonmagical bludgeoning, piercing and slashing; your fruit spells and abilities ignore damage resistances (dnd5e 6.1 damage rules, applied by MidiQOL too). **Smoke Strike**: melee weapon attacks reach 30 ft; Mage Hand at will. **Elemental Form (Gaseous)** (PB/long rest, ½ level minutes): fly = walk speed with hover, melee range +10 ft (40 ft with Smoke Strike), advantage on DEX saves and Stealth, ranged weapon attacks against you at disadvantage, immune to grapples and restraints, fruit spells cost 1 charge less and treat immunities as resistance (half damage). It ends automatically when you're incapacitated, stunned, paralyzed, petrified, unconscious or at 0 HP; **End Elemental Form** ends it by hand. **Smoke Screen**: Fog Cloud at 1st level for 0 charges, +1 charge per level above 1st. **Smoke Prison** (action): targets every creature inside your smoke, fog or cloud spell areas (or only your targets among them); STR save vs DF DC or restrained until that smoke disappears. Escape: `game.devilFruits.escape()` with the token selected rolls Strength (Athletics) against the DC. Spells: Misty Step 2, Gaseous Form 3, Stinking Cloud 3, Cloudkill 5, Investiture of Wind 6, Wind Walk 6. **Explosive Plume** (awakened, 1/day): Incendiary Cloud, no charges. |
 
+## Pirate NPCs (by CoolG)
+The build also makes a world compendium **D&DF NPCs (Automated)** with four stat blocks: **Tinkerer [Rookie]**,
+**Pirate Elite [Officer]**, **Pirate Tank [Rookie]** and **Pirate Medic [Rookie]**. Drag them into the Actors tab.
+
+Attack bonuses, damage, saves, skills, spell DC and AC come from the creature's own scores, proficiency bonus (from CR) and
+equipped items. Change a score or swap a weapon and everything follows. The special features are matched by their
+identifier (`dfa-npc-…`), so they also work when dragged onto another creature.
+
+| Feature | What happens |
+|---|---|
+| **Tinker** (1/short rest) | Choose one of its 1st/2nd-level spells; a *Trinket* item appears. Using the trinket casts the spell without a slot and uses it up. |
+| **Gadget Barrage** | Target creatures within 30 ft. Each trinket deals 1d6 + INT mod of its spell's damage type, shared out between the targets; all trinkets are used up. |
+| **Arcane Overcharge** (1/short rest) | MidiQOL offers +2d6 on spell attack damage; Gadget Barrage asks before rolling. |
+| **Pirate Raid** | Advantage on melee attacks while a conscious ally (same token disposition) is within 5 ft of the target. |
+| **Dirty Fighting** (bonus) | Shove or Disarm: STR or DEX save vs 8 + STR + prof. Shove knocks prone or pushes 5 ft (not into an occupied space); Disarm unequips the target's weapon. |
+| **Suave Defense** | + CHA mod to AC; switches off in medium/heavy armor or with a shield. |
+| **Variant: Devil Fruit User** | Drop a devil fruit on it and its CR goes up by 2 (back down when the fruit is removed). |
+| **Reckless Courage** | Advantage on its melee attacks; attacks against it have advantage until the start of its next turn. |
+| **Gritty Resilience** | Damage of 10 or less from one source is reduced by 2 (MidiQOL and sheet damage). |
+| **Brute** | One extra die of the weapon's own damage on melee weapon attacks. |
+| **Battlefield Medic** (bonus, 3/day) | One 2d8 roll heals every ally within 30 ft. |
+| **Extra Bandage** | Anyone the Medic heals (Battlefield Medic or a healing spell) gets 1d6 temporary HP. |
+
+Gear: Saber (1d8 slashing, finesse), Pistol (1d10 piercing, 30/90), Greatclub; Thick Shirt (light armor 11 + DEX),
+Light Bulletproof Shirt (light armor 12 + DEX). The Tinkerer's Catapult and Tasha's Caustic Brew (from Yaisoula's Book of
+Spells, which leaves them without damage) are given working saves: Catapult 3d8 bludgeoning, Caustic Brew 2d4 acid at the
+start of each turn.
+
+Where the printed blocks don't add up, the sheet shows the value worked out from the stats:
+Tinkerer AC 13 (printed 14), spell DC 14 / +6 (printed 13 / +5), Arcana and Investigation +6, Perception +4;
+Elite DEX/CON saves +6, Intimidation +4; Tank Intimidation +2; Medic Saber and Pistol +4 to hit (printed +8),
+Intimidation +2. Edit a score or add a bonus on the sheet if you prefer the printed numbers.
+
 ## Left to the table
 "Has felt attraction" for the gaze, advantage for averting eyes (use the roll dialog), the Gear 2nd extra attack, doubled
 damage to objects, what charmed creatures do, and timber/wooden objects other than the module's trees. Smoke: Smoke Strike's

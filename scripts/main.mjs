@@ -12,6 +12,7 @@ import { playFor, playSpell, registerFxHooks } from "./fx.mjs";
 import * as L from "./linked.mjs";
 import * as K from "./copycat.mjs";
 import * as M from "./smoke.mjs";
+import { registerNpcHooks } from "./npcs.mjs";
 
 /* Handlers by name. Signature: (actor, item, activity, workflow?) */
 const HANDLERS = {
@@ -121,6 +122,7 @@ Hooks.once("ready", async () => {
   L.registerLinkHooks();
   K.registerCopycatHooks();
   M.registerSmokeHooks();
+  registerNpcHooks();
   F.registerFeatureHooks();
   registerFxHooks();
   // Actors are first prepared before @devilfruit data can resolve, which leaves charges at 0; prepare fruit holders again.
