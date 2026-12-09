@@ -1,8 +1,8 @@
 {
   "id": "devil-fruit-automation",
   "title": "Devil Fruit Automation (D&DF Expanded)",
-  "description": "MidiQOL/DAE automation for six Dungeons & Devilfruits Expanded fruits: Ryu Ryu no Mi Model Ankylosaurus (EHB), Hito Hito no Mi Model Nika (EHB), Kato Kato no Mi (Lumberjack), Mero Mero no Mi (Love), Kopi Kopi no Mi (Copycat) and Moku Moku no Mi (Smoke). Builds a world compendium of automated copies from the installed D&DF modules. Also builds four automated pirate NPC stat blocks (Tinkerer, Pirate Elite, Pirate Tank, Pirate Medic by CoolG).",
-  "version": "1.7.0",
+  "description": "MidiQOL/DAE automation for nine Dungeons & Devilfruits Expanded fruits: Ryu Ryu no Mi Model Ankylosaurus (EHB), Hito Hito no Mi Model Nika (EHB), Kato Kato no Mi (Lumberjack), Mero Mero no Mi (Love), Kopi Kopi no Mi (Copycat), Moku Moku no Mi (Smoke), Raki Raki no Mi (Luck), Yomi Yomi no Mi (Resurrection) and Hira Hira no Mi (Flag). Fruit spells use Cauldron of Plentiful Resources automation when it is installed. Builds a world compendium of automated copies from the installed D&DF modules. Also builds four automated pirate NPC stat blocks (Tinkerer, Pirate Elite, Pirate Tank, Pirate Medic by CoolG).",
+  "version": "1.8.0",
   "authors": [
     {
       "name": "Automation add-on; fruit rules by Yaisoula (Dungeons & Devilfruits Expanded)"

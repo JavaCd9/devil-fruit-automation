@@ -64,6 +64,7 @@ const cast = (key, name, uuid, cost, spellLevel, sort) =>
 const castL = (key, name, uuid, cost, spellLevel, sort) =>
   A(key, "cast", name, { charges: String(cost), upcast: `max(0, @devilfruit.logiaMaxSpellLevel - ${spellLevel})`, spell: uuid, sort });
 
+const YAI = "Compendium.yaisoulas-book-of-spells.yaisoulas-book-of-spells.Item.";
 const gmAwaken = sort => A("gmawaken", "utility", "Toggle Awakening (GM)", { act: "none", sort, img: "icons/magic/light/explosion-star-glow-orange.webp" });
 
 /* ---------------------------------------------------------------- */
@@ -245,6 +246,86 @@ export const SPECS = [
       pre: { [aid("explosiveplume")]: "requireAwakened" },
       targeting: { [aid("smokeprison")]: "smokePrisonTargets" }
     }
+  },
+  {
+    // Raki Raki no Mi (Luck): Rare Environment Altering Paramecia.
+    key: "raki", src: [EXP_PACK, "LuXAKsOtG7aHPGnP"], rarity: "rare", charges: true,
+    activities: () => [
+      A("guidance", "cast", "Luck Control: Guidance", { spell: "Compendium.dnd5e.spells.Item.P7mF2MxSuVJwHRRY", sort: 1 }),
+      A("luckdie", "utility", "Luck Control: Roll a Luck Die", { act: "bonus", charges: 3, img: "icons/magic/control/buff-luck-fortune-rainbow.webp", sort: 2 }),
+      A("useluck", "utility", "Luck Die: Replace the Next Roll", { act: "none", img: "icons/magic/control/buff-luck-fortune-green.webp", sort: 3 }),
+      A("luckthief", "save", "Luck Thief", { charges: 1, save: "wis", range: 5, affects: ["creature", 1], img: "icons/magic/control/debuff-energy-hold-levitate-pink.webp", sort: 4 }),
+      A("jinx", "utility", "Luck Thief: Jinx (their next roll at disadvantage)", { act: "none", img: "icons/magic/control/debuff-energy-hold-levitate-pink.webp", sort: 5 }),
+      A("stealluck", "utility", "Luck Thief: Stolen Luck (your next roll at advantage)", { act: "none", img: "icons/magic/control/buff-luck-fortune-green.webp", sort: 6 }),
+      cast("bane", "Bane", `${YAI}H1YsfxNsl3ZxQpAX`, 1, 1, 7),
+      cast("bless", "Bless", `${YAI}6GLUFvAPXPh37KK7`, 1, 1, 8),
+      A("fortunesfavor", "cast", "Fortune's Favor", { charges: 2, spell: `${YAI}23gvJS98kOeyej7n`, sort: 9 }),
+      A("bestowcurse", "cast", "Bestow Curse", { charges: 3, spell: "Compendium.dnd5e.spells.Item.pO4zGe5LmFIYqJiL", sort: 10 }),
+      A("circleofpower", "cast", "Circle of Power", { charges: 5, spell: `${YAI}MryN2Kep8pht2bmy`, sort: 11 }),
+      A("contagion", "cast", "Deadly Misfortune (Contagion)", { charges: 5, spell: `${YAI}affCQ6x7lcJYpq6g`, sort: 12 }),
+      A("wheel", "utility", "Awakening: Wheel of Fortune", { uses: [1, "day"], minutes: 1, img: "icons/magic/control/buff-luck-fortune-rainbow.webp", sort: 13 }),
+      gmAwaken(14)
+    ],
+    handlers: {
+      post: { [aid("luckdie")]: "luckDie", [aid("useluck")]: "useLuckDie", [aid("jinx")]: "jinx", [aid("stealluck")]: "stolenLuck", [aid("wheel")]: "wheelOfFortune", [aid("gmawaken")]: "toggleAwaken" },
+      complete: { [aid("luckthief")]: "luckThiefResult" },
+      pre: { [aid("useluck")]: "requireLuckDie", [aid("jinx")]: "requireLuckThief", [aid("stealluck")]: "requireLuckThief", [aid("wheel")]: "requireAwakened" }
+    }
+  },
+  {
+    // Yomi Yomi no Mi (Resurrection): Rare Body Enhancer Paramecia.
+    key: "yomi", src: [EXP_PACK, "tJztnUF9EYC2yID6"], rarity: "rare", charges: true,
+    effects: [
+      eff({ id: aid("underworldgift"), name: "Gift of the Underworld", img: "icons/magic/water/snowflake-ice-blue-white.webp", transfer: true,
+        desc: "Your melee weapon attacks deal an extra 1d8 cold damage.",
+        changes: [C("system.bonuses.mwak.damage", "add", "1d8[cold]")] })
+    ],
+    activities: () => [
+      A("rebirth", "utility", "Rebirth: Return Now", { act: "none", img: "icons/magic/death/undead-ghost-strike-white.webp", sort: 1 }),
+      A("spectral", "utility", "Spectral Form", { act: "bonus", img: "icons/magic/death/undead-ghost-scream-teal.webp", sort: 2 }),
+      A("endspectral", "utility", "Spectral Form: Return to Your Body", { act: "bonus", img: ICON.revert, sort: 3 }),
+      A("chilltouch", "cast", "Gift of the Underworld: Chill Touch", { spell: "Compendium.dnd5e.spells.Item.vrN18tbTw7io5MWd", sort: 4 }),
+      A("reattach", "utility", "Gift of the Underworld: Re-attach Limbs", { img: "icons/magic/life/cross-beam-green.webp", sort: 5 }),
+      cast("iceknife", "Ice Slash (Ice Knife)", `${YAI}mx2F6Ht8mqMKGF1Z`, 1, 1, 6),
+      A("hungerofhadar", "cast", "Hunger of Hadar", { charges: 3, spell: `${YAI}eqCSo62XYzf6FvqU`, sort: 7 }),
+      A("fear", "cast", "Fear", { charges: 3, spell: `${YAI}RNVjzOaY8FMUtBd6`, sort: 8 }),
+      A("icestorm", "cast", "Underworld Barrage (Ice Storm)", { charges: 4, spell: "Compendium.dnd5e.spells.Item.WN2LWEljYU6QqnRH", sort: 9 }),
+      A("coneofcold", "cast", "Soul Parade (Cone of Cold)", { charges: 5, spell: "Compendium.dnd5e.spells.Item.RpKjTlYASrfqUPVA", sort: 10 }),
+      A("greaterresto", "cast", "Greater Restoration (Self)", { charges: 5, spell: "Compendium.dnd5e.spells.Item.WzvJ7G3cqvIubsLk", sort: 11 }),
+      A("underworld", "utility", "Awakening: Underworld Release", { uses: [1, "day"], minutes: 1, img: "icons/magic/death/skull-energy-light-purple.webp", sort: 12 }),
+      gmAwaken(13)
+    ],
+    handlers: {
+      post: { [aid("rebirth")]: "rebirthNow", [aid("spectral")]: "spectralForm", [aid("endspectral")]: "endSpectral", [aid("underworld")]: "underworldRelease", [aid("gmawaken")]: "toggleAwaken" },
+      pre: { [aid("rebirth")]: "requireRebirth", [aid("underworld")]: "requireAwakened" }
+    }
+  },
+  {
+    // Hira Hira no Mi (Flag): Uncommon Body Enhancer Paramecia.
+    key: "hira", src: [EXP_PACK, "Cha6psoWYtCQylRd"], rarity: "uncommon", charges: true,
+    activities: () => {
+      const acts = [
+        A("flaghuman", "utility", "Flag Human", { charges: 1, minutes: 1, img: "icons/sundries/flags/banner-flag-white.webp", sort: 1 }),
+        A("endflag", "utility", "Flag Human: Revert", { act: "bonus", img: ICON.revert, sort: 2 }),
+        A("flutterobject", "utility", "Fluttering Object", { range: 5, minutes: 1, img: "icons/sundries/flags/banner-flag-blue.webp", sort: 3 }),
+        A("flutterattack", "utility", "Fluttering Attack", { act: "bonus", minutes: 1, img: "icons/sundries/flags/banner-flag-red.webp", sort: 4 }),
+        cast("earthtremor", "Earth Ripple (Earth Tremor)", `${YAI}iJtynw0j6HAXeOni`, 1, 1, 5),
+        A("gustofwind", "cast", "Wind Ripple (Gust of Wind)", { charges: 2, spell: "Compendium.dnd5e.spells.Item.FSMy6VAjDnXY9vWz", sort: 6 }),
+        A("levitate", "cast", "Levitate (self or object only)", { charges: 2, spell: `${YAI}RNj4DvU35HpCoNPT`, sort: 7 }),
+        A("kineticjaunt", "cast", "Flutter Dance (Kinetic Jaunt)", { charges: 2, spell: `${YAI}wpdlUhfApSyyOWsC`, sort: 8 }),
+        A("conjurebarrage", "cast", "Rippling Release (Conjure Barrage)", { charges: 3, spell: `${YAI}CDY36Z2tmcskCDCU`, sort: 9 }),
+        A("tempest", "utility", "Awakening: Billowing Tempest", { uses: [1, "day"], minutes: 1, range: 30, img: "icons/magic/air/wind-tornado-funnel-blue.webp", sort: 10 }),
+        A("windblast", "save", "Billowing Tempest: Wind Blast", { save: "con", half: true, range: 60, template: ["cube", 15], affects: ["creature"], img: "icons/magic/air/wind-vortex-swirl-blue.webp", sort: 11,
+          damage: [part("2d10", ["bludgeoning"])] }),
+        gmAwaken(12)
+      ];
+      acts.find(a => a._id === aid("flutterobject")).range.special = "Touch: one object no larger than Large";
+      return acts;
+    },
+    handlers: {
+      post: { [aid("flaghuman")]: "flagHuman", [aid("endflag")]: "endFlag", [aid("flutterattack")]: "flutteringAttack", [aid("tempest")]: "billowingTempest", [aid("gmawaken")]: "toggleAwaken" },
+      pre: { [aid("tempest")]: "requireAwakened", [aid("windblast")]: "requireTempest" }
+    }
   }
 ];
 
@@ -259,7 +340,10 @@ const SECTION = {
   treesurge: "Tree Surge", felltree: "Tree Surge", treewalk: "Tree Walk", forestfrenzy: "Awakening", rootlash: "Awakening", rootlashsave: "Awakening",
   gaze: "Petrifying Gaze", gazecharmed: "Love Beam", lovebeam: "Love Beam", arrowstorm: "Awakening", arrowstormsave: "Awakening",
   copycurse: "Copy Curse", dispelcopy: "Copy Curse",
-  elemental: "Elemental Form", endelemental: "Elemental Form", smokeprison: "Smoke Prison"
+  elemental: "Elemental Form", endelemental: "Elemental Form", smokeprison: "Smoke Prison",
+  luckdie: "Luck Control", useluck: "Luck Control", luckthief: "Luck Thief", jinx: "Luck Thief", stealluck: "Luck Thief", wheel: "Awakening",
+  rebirth: "Rebirth", spectral: "Spectral Form", endspectral: "Spectral Form", reattach: "Gift of the Underworld", underworld: "Awakening",
+  flaghuman: "Flag Human", endflag: "Flag Human", flutterobject: "Fluttering Object", flutterattack: "Fluttering Attack", tempest: "Awakening", windblast: "Awakening"
 };
 const FIXED = {
   revertform: "<p>Return to your normal form (bonus action). Hit points return to what you had before transforming.</p>",
@@ -319,6 +403,44 @@ async function findIn([packId, id], coll) {
   throw new Error(`${coll} ${id} not found in ${packId}`);
 }
 
+/* ---------------------------------------------------------------- */
+/*  Cauldron of Plentiful Resources (chris-premades)                 */
+/* ---------------------------------------------------------------- */
+
+const CPR = "chris-premades";
+/** 2014 packs first (the fruits use 2014 spells), then 2024 for spells CPR only has there. */
+const CPR_PACKS = ["CPRSpells", "CPRThirdPartySpells", "CPRSpells2024", "CPRThirdPartySpells2024"];
+const cprActive = () => !!game.modules.get(CPR)?.active;
+/** What the compendiums were built with; a change (module update, CPR turned on or off) triggers a rebuild. */
+export const buildStamp = () => `${game.modules.get(MODULE).version}${cprActive() ? "+cpr" : ""}`;
+
+async function cprLookup() {
+  if (!cprActive()) return null;
+  const byName = new Map();
+  for (const id of CPR_PACKS) {
+    const pack = game.packs.get(`${CPR}.${id}`);
+    if (!pack) continue;
+    for (const e of await pack.getIndex()) {
+      const k = e.name.toLowerCase();
+      if (e.type === "spell" && !byName.has(k)) byName.set(k, `Compendium.${pack.collection}.Item.${e._id}`);
+    }
+  }
+  return byName;
+}
+
+/** Point a fruit's cast activities at CPR's automated copy of the same spell, when CPR has one. */
+async function useCprSpells(acts, cpr) {
+  let n = 0;
+  if (!cpr?.size) return n;
+  for (const a of acts) {
+    if (a.type !== "cast" || !a.spell?.uuid) continue;
+    const name = (await fromUuid(a.spell.uuid).catch(() => null))?.name;
+    const hit = name && cpr.get(name.toLowerCase());
+    if (hit) { a.spell.uuid = hit; n++; }
+  }
+  return n;
+}
+
 async function ensurePack(name, type, label) {
   const id = `world.${name}`;
   let pack = game.packs.get(id);
@@ -356,10 +478,13 @@ export async function buildCompendiums() {
   const formName = id => actors.find(a => a._id === id)?.name ?? id;
 
   const items = [];
+  const cpr = await cprLookup().catch(err => { console.error(MODULE, err); return null; });
+  let cprSpells = 0;
   for (const s of SPECS) {
     const it = s.data ? s.data() : localImages(await findIn(s.src, "items"));
     it.folder = null;
     const acts = s.activities();
+    cprSpells += await useCprSpells(acts, cpr);
     // Each activity's chat card shows only its own rule paragraph instead of the whole fruit description.
     const sections = sectionsOf(it.system.description?.value);
     const keyOf = id => Object.keys({ ...SECTION, ...FIXED }).find(k => aid(k) === id);
@@ -390,8 +515,8 @@ export async function buildCompendiums() {
   await Item.implementation.createDocuments(items, { pack: itemPack.collection, keepId: true });
   let npcs = 0;
   try { npcs = await buildNpcs(ensurePack); } catch (err) { console.error(MODULE, err); notify(`Couldn't build the NPC compendium: ${err.message}`, "error"); }
-  await game.settings.set(MODULE, "builtVersion", game.modules.get(MODULE).version);
-  notify(`Built ${items.length} automated fruits in "${itemPack.title}"${npcs ? ` and ${npcs} NPCs in "D&DF NPCs (Automated)"` : ""}.`);
+  await game.settings.set(MODULE, "builtVersion", buildStamp());
+  notify(`Built ${items.length} automated fruits in "${itemPack.title}"${npcs ? ` and ${npcs} NPCs in "D&DF NPCs (Automated)"` : ""}${cprSpells ? ` (${cprSpells} fruit spells use Cauldron of Plentiful Resources automation)` : ""}.`);
 }
 
 /** Replace an actor's existing copy of an automated fruit with the latest compendium version (keeps charges spent). */
