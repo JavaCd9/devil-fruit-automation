@@ -6,6 +6,7 @@
  * made to them on the sheet are written back.
  */
 import { MODULE, fruitFlag, notify, isAwakened } from "./common.mjs";
+import { abilityText } from "./build.mjs";
 
 export const enabled = () => { try { return game.settings.get(MODULE, "sheetLinks"); } catch { return true; } };
 const isFruit = i => !!fruitFlag(i)?.fruit;
@@ -59,7 +60,7 @@ function proxyData(fruit, act) {
     uses: { spent: 0, max: "", recovery: [] },
     flags: { autoanimations: { version: 5, isEnabled: false } }
   };
-  const desc = String(src.description?.value || `<p>${src.name}</p>`);
+  const desc = String(src.flags?.[MODULE]?.desc || abilityText(fruit, act.id) || `<p>${src.name}</p>`);
   const data = {
     _id: proxyId(act), name: src.name, type: "feat", img: src.img || fruit.img,
     sort: (fruit.sort ?? 0) + 1 + (src.sort ?? 0),

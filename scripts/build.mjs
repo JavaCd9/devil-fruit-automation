@@ -353,6 +353,12 @@ const FIXED = {
 };
 
 /** Split a description into { "label": html } sections, each starting at a bold "Label." paragraph. */
+/** The rule paragraph for one of a fruit's activities, read from the fruit's own description (null if none). */
+export function abilityText(fruit, activityId) {
+  const key = Object.keys({ ...SECTION, ...FIXED }).find(k => aid(k) === activityId);
+  return key ? activityDescription(key, sectionsOf(fruit?.system?.description?.value)) : null;
+}
+
 function sectionsOf(html) {
   const root = new DOMParser().parseFromString(`<div>${html ?? ""}</div>`, "text/html").body.firstElementChild;
   // Top-level blocks at any depth of wrapper <div>s (the source nests them).
@@ -491,7 +497,8 @@ export async function buildCompendiums() {
     for (const a of acts) {
       if (a.type === "cast") continue; // shows the spell's own text
       const html = activityDescription(keyOf(a._id), sections) ?? `<p>${a.name}</p>`;
-      a.description = { ...(a.description ?? {}), value: html };
+      // dnd5e activities have no description field (only chat flavor): keep the text in the activity's flags.
+      a.flags = { ...(a.flags ?? {}), [MODULE]: { ...(a.flags?.[MODULE] ?? {}), desc: html } };
     }
     it.system.description.chat = `<p><em>${it.name.replace(/\s*\[Automated\]$/, "")}</em> — Devil Fruit ability.</p>`;
     it.system.activities = Object.fromEntries(acts.map(a => [a._id, a]));
