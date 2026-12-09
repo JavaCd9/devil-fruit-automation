@@ -1,11 +1,11 @@
 /**
  * Devil Fruit Automation — Foundry v13 / dnd5e 5 / MidiQOL 13 / DAE 13 (the v13 branch; main targets Foundry 14).
  * Automates Ankylosaurus, Nika (Mythical Zoan + EHB rubber), Kato Kato (Lumberjack), Mero Mero (Love), Kopi Kopi (Copycat)
- * and Moku Moku (Smoke)
+ * Moku Moku (Smoke), Raki Raki (Luck), Yomi Yomi (Resurrection) and Hira Hira (Flag)
  * from Dungeons & Devilfruits Expanded.
  */
 import { MODULE, ITEM_PACK, notify, rollData, registerSocket, registerOp, isAwakened, fruitFlag, scaling, esc, registerExpiry } from "./common.mjs";
-import { buildCompendiums, refreshActorFruits } from "./build.mjs";
+import { buildCompendiums, refreshActorFruits, buildStamp } from "./build.mjs";
 import * as Z from "./zoan.mjs";
 import * as F from "./features.mjs";
 import { playFor, playSpell, registerFxHooks } from "./fx.mjs";
@@ -13,6 +13,7 @@ import * as L from "./linked.mjs";
 import * as K from "./copycat.mjs";
 import * as M from "./smoke.mjs";
 import { registerNpcHooks } from "./npcs.mjs";
+import * as P from "./paramecia.mjs";
 
 /* Handlers by name. Signature: (actor, item, activity, workflow?) */
 const HANDLERS = {
@@ -29,6 +30,7 @@ const HANDLERS = {
   loveArrowStorm: F.loveArrowStorm, endPetrification: F.endPetrification,
   copyCurse: (a, i) => K.copyCurse(a, i), dispelCopy: a => K.dispelCopy(a),
   elementalForm: (a, i) => M.elementalForm(a, i), endElementalForm: a => M.endElementalForm(a), smokePrisonResult: M.smokePrisonResult,
+  ...P.HANDLERS,
   async toggleAwaken(actor, item) {
     if (!game.user.isGM) return notify("Only the GM can toggle awakening.", "warn");
     const v = !item.getFlag(MODULE, "awakened");
@@ -76,6 +78,7 @@ const PRE = {
   },
   copyTarget: actor => K.copyTargetCheck(actor),
   notWhileCopied: actor => K.notWhileCopied(actor),
+  ...P.PRE,
   requireFrenzy(actor) {
     if (actor.effects.find(e => e.flags?.[MODULE]?.frenzy && !e.disabled)) return true;
     notify("Root Lash only works while Forest Frenzy is active.", "warn");
@@ -124,6 +127,7 @@ Hooks.once("ready", async () => {
   K.registerCopycatHooks();
   M.registerSmokeHooks();
   registerNpcHooks();
+  P.registerParameciaHooks();
   F.registerFeatureHooks();
   registerFxHooks();
   // Actors are first prepared before @devilfruit data can resolve, which leaves charges at 0; prepare fruit holders again.
@@ -149,7 +153,7 @@ Hooks.once("ready", async () => {
 
   if (game.user.isGM && game.settings.get(MODULE, "autoBuild")) {
     const v = game.modules.get(MODULE).version;
-    if (!game.packs.get(`world.${ITEM_PACK}`) || game.settings.get(MODULE, "builtVersion") !== v) {
+    if (!game.packs.get(`world.${ITEM_PACK}`) || game.settings.get(MODULE, "builtVersion") !== buildStamp()) {
       try { await buildCompendiums(); } catch (err) { console.error(MODULE, err); notify(`Build failed: ${err.message}`, "error"); }
     }
   }

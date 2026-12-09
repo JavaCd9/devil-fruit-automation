@@ -1,6 +1,6 @@
 # Devil Fruit Automation (D&DF Expanded)
 
-Foundry **v13** / dnd5e 5.x automation for six fruits from **Dungeons & Devilfruits Expanded**, built on MidiQOL, DAE and socketlib.
+Foundry **v13** / dnd5e 5.x automation for nine fruits from **Dungeons & Devilfruits Expanded**, built on MidiQOL, DAE and socketlib.
 
 > **This is the Foundry 13 build** (branch `v13`, releases tagged `-v13`). For Foundry 14 / dnd5e 6.1 use the `main` branch.
 > Foundry 13 manifest URL: `https://raw.githubusercontent.com/JavaCd9/devil-fruit-automation/v13/module.json`
@@ -119,6 +119,15 @@ Feature and one Action, plus one more Feature or Action per extra option from ad
 | **Love** | **Petrifying Gaze**: WIS save → Flesh to Stone tracker starting at 1 failure (CON save each turn end, 3 ✗ petrified / 3 ✓ ends); saving makes the target immune 24 h; charm-immune creatures are skipped. **Gaze on a Love-Struck target** as a bonus action. **End Petrification** on targets (or everyone you petrified). **Love Beam** (3): 30 ft cone, WIS save → charmed 1 min, saves again when damaged or ending a turn without line of sight to you, immunity 24 h on a save. Spells: Charm Person 1 (upcast), Enthrall 2, Hold Person 2, Compulsion 4, Dominate Person 5. **Love Arrow Storm** (awakened, 1/day): everyone within 60 ft DEX save → charmed, WIS save each turn end, 3 ✗ = permanent stone. |
 | **Kopi Kopi (Copycat)** | **Copy Curse** (action): target one creature within 5 ft that has a devil fruit (pick which if it has several). For 1 minute you get a copy of its base fruit (no surges, never awakened), scaled to you and paying your Kopi Kopi charges (one pool). Copy Curse and Dispel stay usable; the Copycat Technique spells are blocked while a copy is active. **Dispel Copied Fruit** (bonus action) ends it early; deleting the timer or the copy also ends it. **Double Trouble** (awakened): two copies at once, the oldest is replaced by a third. Spells: Enhance Ability 1, Mirror Image 2, Bestow Curse 3, Polymorph 4, Skill Empowerment 5, True Polymorph 6. |
 | **Moku Moku (Smoke)** | **Logia Immunity**: immune to nonmagical bludgeoning, piercing and slashing; your fruit spells and abilities ignore damage resistances (applied by MidiQOL). **Smoke Strike**: melee weapon attacks reach 30 ft; Mage Hand at will. **Elemental Form (Gaseous)** (PB/long rest, ½ level minutes): fly = walk speed with hover, melee range +10 ft (40 ft with Smoke Strike), advantage on DEX saves and Stealth, ranged weapon attacks against you at disadvantage, immune to grapples and restraints, fruit spells cost 1 charge less and treat immunities as resistance (half damage). It ends automatically when you're incapacitated, stunned, paralyzed, petrified, unconscious or at 0 HP; **End Elemental Form** ends it by hand. **Smoke Screen**: Fog Cloud at 1st level for 0 charges, +1 charge per level above 1st. **Smoke Prison** (action): targets every creature inside your smoke, fog or cloud spell areas (or only your targets among them); STR save vs DF DC or restrained until that smoke disappears. Escape: `game.devilFruits.escape()` with the token selected rolls Strength (Athletics) against the DC. Spells: Misty Step 2, Gaseous Form 3, Stinking Cloud 3, Cloudkill 5, Investiture of Wind 6, Wind Walk 6. **Explosive Plume** (awakened, 1/day): Incendiary Cloud, no charges. |
+| **Raki Raki (Luck)** | **Luck Control**: Guidance at will. **Roll a Luck Die** (bonus, 3): a d20 kept for 1 hour (one at a time). **Luck Die: Replace the Next Roll** (once per turn in combat): pick yourself or a creature you can see; its next attack roll, saving throw or ability check uses that number. **Luck Thief** (1, touch): WIS save; on a fail, for 1d4 rounds, once per round **Jinx** gives the victim disadvantage on its next roll and **Stolen Luck** gives you advantage on yours; the victim repeats the save at the end of each of its turns (MidiQOL), and your side ends when the last victim is free. Spells: Bane 1 (upcast), Bless 1 (upcast), Fortune's Favor 2, Bestow Curse 3, Circle of Power 5, Deadly Misfortune (Contagion) 5. **Wheel of Fortune** (awakened, 1/day): you and up to four allies within 30 ft get a **Fortune Die** feature for 1 minute, rerolled at the start of each of their turns, usable once on a creature within 30 ft of you. It ends early if you drop to 0 HP. |
+| **Yomi Yomi (Resurrection)** | **Rebirth**: when you die (three failed death saves, the Dead condition, or an NPC at 0 HP) a 1-minute timer starts; when it runs out you return with half your max HP, and poisons, diseases, conditions and exhaustion are purged. **Rebirth: Return Now** finishes it by hand (for when no time is being tracked); delete the timer if the body was destroyed. **Spectral Form** (bonus, 10 min): attacks against you at disadvantage, immune to non-magical bludgeoning/piercing/slashing, fly speed equal to your walk speed; your own attacks and spells are blocked. **Return to Your Body** (bonus) ends it. **Gift of the Underworld**: Chill Touch at will, +1d8 cold on melee weapon attacks. Spells: Ice Slash (Ice Knife) 1 (upcast), Hunger of Hadar 3, Fear 3, Underworld Barrage (Ice Storm) 4, Soul Parade (Cone of Cold) 5, Greater Restoration (self) 5. **Underworld Release** (awakened, 1/day, 1 min): at the start of each of your turns, pick dead creatures within 30 ft (allies pre-ticked) and they return at 1 HP; ends if you drop to 0 HP. |
+| **Hira Hira (Flag)** | **Flag Human** (1, 1 min): advantage on DEX saves and Acrobatics; **Revert** (bonus) ends it. **Fluttering Attack** (bonus, 1 min): choose a melee weapon or your unarmed strikes; it reaches 15 ft (MidiQOL range check). **Fluttering Object**: card only. Spells: Earth Ripple (Earth Tremor) 1 (upcast), Wind Ripple (Gust of Wind) 2, Levitate 2, Flutter Dance (Kinetic Jaunt) 2, Rippling Release (Conjure Barrage) 3. **Billowing Tempest** (awakened, 1/day, 1 min): you and up to four creatures within 30 ft get Investiture of Wind (60 ft fly, ranged weapon attacks against you at disadvantage) plus Flag Human; you get **Wind Blast** (15 ft cube within 60 ft, CON save, 2d10 bludgeoning, half on a success). |
+
+### Cauldron of Plentiful Resources
+With **Cauldron of Plentiful Resources** (`chris-premades`) active, each fruit spell uses CPR's automated copy of the same
+spell when CPR has one (its 2014 spells first, then 2024 for the few CPR only has there, such as Guidance and Bane). The spell
+still costs fruit charges and uses your Devil Fruit DC. Spells CPR doesn't have keep the plain version. Turning CPR on or off
+rebuilds the compendiums on the next load; then run `game.devilFruits.refreshActorFruits(actor)` for actors who already hold a fruit.
 
 ## Pirate NPCs (by CoolG)
 The build also makes a world compendium **D&DF NPCs (Automated)** with four stat blocks: **Tinkerer [Rookie]**,
@@ -158,13 +167,17 @@ Intimidation +2. Edit a score or add a bonus on the sheet if you prefer the prin
 damage to objects, what charmed creatures do, and timber/wooden objects other than the module's trees. Smoke: Smoke Strike's
 "on your turn" limit (the 30 ft reach is always on), counter-properties that block the Logia damage rules (such as rubber
 against lightning), squeezing through cracks, moving through creatures (and the 1d8 force when ending a turn there), and
-seastone or water ending Elemental Form. Seastone is not automated for any fruit, including the NPC rule that NPCs add
+seastone or water ending Elemental Form. Luck: choosing a roll after seeing it (a replaced roll is armed beforehand), and
+the "creature you can see" check. Resurrection: the body left behind by Spectral Form, the 1d10 force for ending inside an
+object, re-attaching limbs. Flag: Fluttering Object, squeezing through 1-inch gaps, fall damage, and Wind Blast's 10 ft push.
+Seastone is not automated for any fruit, including the NPC rule that NPCs add
 their CON modifier to the seastone save.
 
 ## Foundry 13 notes
 Tested on Foundry 13.351, dnd5e 5.3.3, MidiQOL 13.0.74 and DAE 13.0.34.
 - The module ends timed fruit effects itself when world time or combat rounds run out (Gear Second/Third, Elemental Form,
-  Forest Frenzy, Root Lash, Love trackers, Zoan forms), so no Times Up module is needed.
+  Forest Frenzy, Root Lash, Love trackers, Zoan forms), so no Times Up module is needed. If Times Up is active (Cauldron of
+  Plentiful Resources needs it), Rebirth still brings you back when Times Up removes its timer.
 - The Logia rules ("your fruit damage ignores resistance", and "immunity counts as resistance" in Elemental Form) use
   MidiQOL's damage-trait options, so MidiQOL must be the one applying damage.
 - Elemental Form turns the token's hover on directly, because DAE 13 can't set true/false movement values.

@@ -59,7 +59,7 @@ export async function elementalForm(actor, item) {
     changes: [
       C(flyKey, "upgrade", walk, 30),
       C("flags.midi-qol.range.mwak", "override", ELEMENTAL_REACH, 40),
-      C("flags.midi-qol.advantage.ability.save.dex", "override", "1"),
+      C("flags.midi-qol.advantage.save.dex", "override", "1"), C("flags.midi-qol.advantage.ability.save.dex", "override", "1"),
       C("flags.midi-qol.advantage.skill.ste", "override", "1"),
       C("flags.midi-qol.grants.disadvantage.attack.rwak", "override", "1"),
       C("system.traits.ci.value", "add", "grappled"),
