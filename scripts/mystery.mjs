@@ -94,9 +94,12 @@ export async function clapBox(actor, item) {
   for (const n of results) {
     try { await (EFFECTS[n]?.(actor, center, created, kinds)); } catch (err) { console.error(MODULE, err); notify(`Mystery Box result ${n} failed: ${err.message}`, "error"); }
   }
-  // The box's effects last 1 minute from now, then the box is destroyed.
-  await e.update({ name: `Mystery Box (${results.join(" + ")})`, duration: eff({ ...minute() }).duration,
-    [`flags.${MODULE}.mysteryBox`]: { ...flagOf(e, "mysteryBox"), triggered: true, results, kinds, created } });
+  // The box's effects last 1 minute from now, then the box is destroyed: a fresh effect restarts the clock.
+  const next = eff({ name: `Mystery Box (${results.join(" + ")})`, img: BOX_IMG, ...minute(), origin: e.origin,
+    flags: { mysteryBox: { ...flagOf(e, "mysteryBox"), triggered: true, results, kinds, created } },
+    desc: "<p>The Mystery Box has been triggered. Its effects last 1 minute, then the box is destroyed.</p>" });
+  await e.delete({ dfaKeepBox: true });
+  await actor.createEmbeddedDocuments("ActiveEffect", [next]);
 }
 
 const DIRE_WOLF = "Compendium.dnd5e.monsters.Actor.EYiQZ3rFL25fEJY5";
@@ -237,9 +240,9 @@ export const HANDLERS = { placeBox, clapBox, endBox: a => endBox(a) };
 
 export function registerMysteryHooks() {
   // Box gone (ended, timed out or destroyed): remove the box tile and everything it made.
-  Hooks.on("deleteActiveEffect", effect => {
+  Hooks.on("deleteActiveEffect", (effect, options) => {
     const f = flagOf(effect, "mysteryBox");
-    if (!isResponsibleGM() || !f) return;
+    if (!isResponsibleGM() || !f || options?.dfaKeepBox) return;
     gm("mboxCleanup", { ...(f.created ?? {}), tile: f.tile }).catch(err => console.error(MODULE, err));
   });
   // Foundry 14 suppresses timed-out effects instead of deleting them.
