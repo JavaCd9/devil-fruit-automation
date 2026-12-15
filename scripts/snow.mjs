@@ -27,7 +27,8 @@ export async function solidForm(actor, item) {
   if (old.length) await actor.deleteEmbeddedDocuments("ActiveEffect", old);
   const L = dfLevel(actor), minutes = Math.max(1, Math.ceil(L / 2)), bonus = Math.floor(L / 2);
   const changes = [
-    C("system.attributes.ac.bonus", "add", "+4"),
+    // dnd5e ignores AC bonuses on a flat AC (common on NPCs), so raise the flat value there instead.
+    actor.system.attributes.ac.calc === "flat" ? C("system.attributes.ac.flat", "add", "4") : C("system.attributes.ac.bonus", "add", "+4"),
     C("flags.midi-qol.advantage.check.str", "override", "1"), C("flags.midi-qol.advantage.ability.check.str", "override", "1"),
     C("flags.midi-qol.advantage.save.str", "override", "1"), C("flags.midi-qol.advantage.ability.save.str", "override", "1")
   ];
