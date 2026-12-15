@@ -10,7 +10,20 @@ import { MODULE, EXP_PACK, C, eff, notify, gm, esc, chat, dfDC, dfAttack, isResp
 
 const BOX_IMG = "icons/containers/boxes/box-gift-green.webp";
 const flagOf = (e, k) => e?.flags?.[MODULE]?.[k];
-const boxEffect = actor => actor?.effects.find(e => flagOf(e, "mysteryBox") && !e.disabled) ?? null;
+const boxEffects = actor => actor?.effects.filter(e => flagOf(e, "mysteryBox") && !e.disabled) ?? [];
+const boxEffect = actor => boxEffects(actor)[0] ?? null;
+const unopened = actor => boxEffects(actor).filter(e => !flagOf(e, "mysteryBox").triggered);
+
+/** Pick one of the actor's presents: the only one, a targeted present token, or from a list. */
+async function choosePresent(actor, list, verb) {
+  if (list.length <= 1) return list[0] ?? null;
+  const targeted = [...game.user.targets].map(t => t.document.uuid);
+  const hit = list.find(e => targeted.includes(flagOf(e, "mysteryBox").token));
+  if (hit) return hit;
+  const opts = list.map(e => ({ value: e.id, label: flagOf(e, "mysteryBox").label ?? e.name }));
+  const res = await formDialog(`${verb} which present?`, selectField("which", "Present (or target its token first)", opts, opts[0].value), { ok: verb });
+  return res ? actor.effects.get(res.which) : null;
+}
 const minute = () => (game.combat?.started ? { rounds: 10 } : { seconds: 60 });
 
 /* GM ops: summoned creatures (world actors + tokens) and items on other actors. */
@@ -68,11 +81,17 @@ export async function placeBox(actor, item) {
   if (!p) return;
   if (distance(self, p) > 30) return notify("The present has to land within 30 feet of you.", "warn");
   if (occupied(p)) return notify("That space is occupied.", "warn");
-  const old = boxEffect(actor);
-  if (old) { notify("Your previous Mystery Present is destroyed."); await old.delete(); }
+  // A sack allows one present at a time (a new one destroys the old); some bearers may have more (flag presentLimit).
+  const limit = Number(flagOf(item, "presentLimit")) || 1;
+  const open = unopened(actor);
+  if (limit === 1) for (const old of open) { notify("Your previous Mystery Present is destroyed."); await old.delete(); }
+  else if (open.length >= limit) return notify(`${actor.name} already has ${limit} unopened presents out.`, "warn");
+  const used = new Set(boxEffects(actor).map(e => flagOf(e, "mysteryBox").label));
+  let n = 1; while (limit > 1 && used.has(`Mystery Present ${n}`)) n++;
+  const label = limit > 1 ? `Mystery Present ${n}` : "Mystery Present";
   const g = canvas.grid.size;
   const s = await gm("mboxSummon", {
-    name: `Mystery Present (${actor.name})`, type: "npc", img: BOX_IMG, prototypeToken: { name: "Mystery Present", texture: { src: BOX_IMG } },
+    name: `Mystery Present (${actor.name})`, type: "npc", img: BOX_IMG, prototypeToken: { name: label, texture: { src: BOX_IMG } },
     system: {
       abilities: { str: { value: 10 }, dex: { value: 1 }, con: { value: 10 }, int: { value: 1 }, wis: { value: 1 }, cha: { value: 1 } },
       attributes: { hp: { value: 20, max: 20 }, ac: { calc: "flat", flat: 11 }, movement: { walk: 0 } },
@@ -82,15 +101,15 @@ export async function placeBox(actor, item) {
     flags: { [MODULE]: { mysteryPresent: actor.uuid } }
   }, canvas.scene.id, Math.floor(p.x / g) * g, Math.floor(p.y / g) * g, 0);
   await actor.createEmbeddedDocuments("ActiveEffect", [eff({
-    name: "Mystery Present", img: BOX_IMG, origin: item.uuid,
-    flags: { mysteryBox: { token: s.token, actor: s.actor, triggered: false, kinds: [], created: {} } },
+    name: label, img: BOX_IMG, origin: item.uuid,
+    flags: { mysteryBox: { token: s.token, actor: s.actor, label, triggered: false, kinds: [], created: {} } },
     desc: "<p>A gift-wrapped Mystery Present (AC 11, 20 hit points) sits on the ground. Clap (bonus action) to unwrap it.</p>"
   })]);
   await chat(actor, "Mystery Present", `<p>${esc(actor.name)} reaches into the sack and hurls a gift-wrapped box.</p>`);
 }
 
 export async function endBox(actor) {
-  const e = boxEffect(actor);
+  const e = await choosePresent(actor, boxEffects(actor), "Remove");
   if (!e) return notify("You have no Mystery Present out.", "warn");
   await e.delete();
 }
@@ -142,9 +161,9 @@ async function sealedFruit(actor) {
 /* ---------------- Clap: the d10 table ---------------- */
 
 export async function clapBox(actor, item) {
-  const e = boxEffect(actor);
-  if (!e) return notify("You have no Mystery Box out.", "warn");
-  if (flagOf(e, "mysteryBox").triggered) return notify("This box has already been triggered.", "warn");
+  if (!unopened(actor).length) return notify("You have no unopened Mystery Present out.", "warn");
+  const e = await choosePresent(actor, unopened(actor), "Unwrap");
+  if (!e) return;
   const center = await boxCenter(e);
   if (!center) return notify("The Mystery Present is gone.", "warn");
   const first = await new Roll("1d10").evaluate();
@@ -322,29 +341,30 @@ export function registerMysteryHooks() {
   Hooks.on("updateCombat", (combat, changed) => {
     if (!isResponsibleGM() || !combat.started || !(("turn" in changed) || ("round" in changed))) return;
     const actor = combat.combatant?.actor;
-    const e = boxEffect(actor);
-    const kinds = flagOf(e, "mysteryBox")?.kinds ?? [];
-    if (!kinds.length) return;
     (async () => {
-      const center = await boxCenter(e);
-      if (kinds.includes("cookies")) await addCookies(actor);
-      if (kinds.includes("heal") && center) await healingWord(actor, center);
+      for (const e of boxEffects(actor)) {
+        const kinds = flagOf(e, "mysteryBox")?.kinds ?? [];
+        if (!kinds.length) continue;
+        const center = await boxCenter(e);
+        if (kinds.includes("cookies")) await addCookies(actor);
+        if (kinds.includes("heal") && center) await healingWord(actor, center);
+      }
     })().catch(err => console.error(MODULE, err));
   });
   // The present destroyed (0 HP) or its token deleted: the box and its effects end.
-  const destroyed = owner => fromUuid(owner).then(a => boxEffect(a?.actor ?? a)?.delete()).catch(() => null);
+  const destroyed = (owner, presentId) => fromUuid(owner).then(a => boxEffects(a?.actor ?? a).find(e => flagOf(e, "mysteryBox").actor === presentId)?.delete()).catch(() => null);
   Hooks.on("updateActor", (actor, changes) => {
     if (!isResponsibleGM()) return;
     const hp = foundry.utils.getProperty(changes, "system.attributes.hp.value");
     if (hp === undefined || Number(hp) > 0) return;
     const owner = flagOf(actor, "mysteryPresent");
-    if (owner) { notify("The Mystery Present is destroyed."); destroyed(owner); return; }
+    if (owner) { notify("The Mystery Present is destroyed."); destroyed(owner, actor.id); return; }
     // Sealed Fruit: an NPC bearer dropping to 0 HP dies.
     if (actor.type === "npc" && actor.items.some(i => flagOf(i, "mysteryItem"))) sealedFruit(actor).catch(err => console.error(MODULE, err));
   });
   Hooks.on("deleteToken", tok => {
     const owner = isResponsibleGM() && flagOf(tok.actor, "mysteryPresent");
-    if (owner) destroyed(owner);
+    if (owner) destroyed(owner, tok.actor.id);
   });
   // Sealed Fruit: a character bearer dies (third failed death save or the dead condition).
   Hooks.on("updateActor", (actor, changes) => {

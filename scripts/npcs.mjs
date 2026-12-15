@@ -1,5 +1,6 @@
 /*
- * Pirate NPCs by CoolG: Tinkerer [Rookie], Pirate Elite [Officer], Pirate Tank [Rookie], Pirate Medic [Rookie].
+ * Pirate NPCs by CoolG: Tinkerer [Rookie], Pirate Elite [Officer], Pirate Tank [Rookie], Pirate Medic [Rookie]; plus the
+ * Elbaf Snow Giant (giant.mjs).
  *
  * Built into the world compendium "D&DF NPCs (Automated)". Every number on the sheet comes from the actor's own
  * abilities, proficiency bonus and equipped items, so swapping a weapon or changing a score keeps working. The special
@@ -15,10 +16,11 @@
  */
 import { MODULE, C, eff, notify, esc, chat, gm, registerOp, tokenOf, distance, formDialog, selectField, confirm, fruitFlag } from "./common.mjs";
 import { A } from "./build.mjs";
+import { snowGiant } from "./giant.mjs";
 
 export const NPC_PACK = "ddf-automated-npcs";
-const ID = key => `dfa-npc-${key}`;
-const iid = key => ("dfn" + key.replace(/[^A-Za-z0-9]/g, "") + "0000000000000000").slice(0, 16);
+export const ID = key => `dfa-npc-${key}`;
+export const iid = key => ("dfn" + key.replace(/[^A-Za-z0-9]/g, "") + "0000000000000000").slice(0, 16);
 const npcKey = item => item?.flags?.[MODULE]?.npc;
 const feature = (actor, key) => actor?.items.find(i => i.system?.identifier === ID(key));
 const isAlly = (a, b) => a.document.disposition === b.document.disposition && a !== b;
@@ -35,7 +37,7 @@ const SPELLS = {
   "Catapult": "yaisoulas-book-of-spells.yaisoulas-book-of-spells", "Tasha's Caustic Brew": "yaisoulas-book-of-spells.yaisoulas-book-of-spells"
 };
 
-async function fromPack(pack, name) {
+export async function fromPack(pack, name) {
   const p = game.packs.get(pack);
   const e = p && (await p.getIndex()).find(i => i.name === name);
   if (!e) throw new Error(`${name} not found in ${pack}`);
@@ -69,7 +71,7 @@ const armor = (name, ac) => ({
 });
 
 /** A monster feature. `o.uses` [max, period]; `o.activities` from A(); `o.effects` transfer effects. */
-function feat(key, name, html, o = {}) {
+export function feat(key, name, html, o = {}) {
   return {
     _id: iid(key), name, type: "feat", img: o.img ?? "icons/svg/book.svg",
     system: {
@@ -97,7 +99,7 @@ function useAct(key, name, o = {}) {
   return a;
 }
 
-const P = s => `<p>${s}</p>`;
+export const P = s => `<p>${s}</p>`;
 
 const SUAVE = () => feat("suave", "Suave Defense",
   P("While wearing light or no armor and wielding no shield, its AC includes its Charisma modifier."),
@@ -249,7 +251,7 @@ function actorData(s) {
   for (const [k, v] of Object.entries(s.abilities)) abilities[k] = { value: v, proficient: s.saves.includes(k) ? 1 : 0 };
   const skills = Object.fromEntries(s.skills.map(k => [k, { value: 1, ability: CONFIG.DND5E.skills[k]?.ability ?? "" }]));
   const spells = Object.fromEntries(Object.entries(s.slots ?? {}).map(([k, v]) => [k, { value: v, override: v }]));
-  return {
+  const data = {
     name: s.name, type: "npc", img: s.img,
     prototypeToken: { name: s.name.replace(/\s*\[.*\]$/, ""), actorLink: false, disposition: -1, texture: { src: s.img } },
     system: {
@@ -263,11 +265,14 @@ function actorData(s) {
     items: s.items,
     flags: { [MODULE]: { npcSheet: true } }
   };
+  if (s.extra) foundry.utils.mergeObject(data, s.extra);
+  return data;
 }
 
-export async function buildNpcs(ensurePack) {
+export async function buildNpcs(ensurePack, fruitItems = []) {
   const pack = await ensurePack(NPC_PACK, "Actor", "D&DF NPCs (Automated)");
   const specs = [await tinkerer(), await elite(), await tank(), await medic()];
+  try { const g = await snowGiant(fruitItems); if (g) specs.push(g); } catch (err) { console.error(MODULE, err); notify(`Couldn't build the Elbaf Snow Giant: ${err.message}`, "warn"); }
   await Actor.implementation.createDocuments(specs.map(actorData), { pack: pack.collection });
   return specs.length;
 }
