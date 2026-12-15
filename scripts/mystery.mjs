@@ -9,6 +9,7 @@
 import { MODULE, EXP_PACK, C, eff, notify, gm, esc, chat, dfDC, dfAttack, isResponsibleGM, registerOp, tokenOf, distance, pickPoint, formDialog, selectField } from "./common.mjs";
 
 const BOX_IMG = "icons/containers/boxes/box-gift-green.webp";
+const PRESENT_IMG = `modules/${MODULE}/assets/mystery-present.png`; // the thrown gift box
 const flagOf = (e, k) => e?.flags?.[MODULE]?.[k];
 const boxEffects = actor => actor?.effects.filter(e => flagOf(e, "mysteryBox") && !e.disabled) ?? [];
 const boxEffect = actor => boxEffects(actor)[0] ?? null;
@@ -91,7 +92,7 @@ export async function placeBox(actor, item) {
   const label = limit > 1 ? `Mystery Present ${n}` : "Mystery Present";
   const g = canvas.grid.size;
   const s = await gm("mboxSummon", {
-    name: `Mystery Present (${actor.name})`, type: "npc", img: BOX_IMG, prototypeToken: { name: label, texture: { src: BOX_IMG } },
+    name: `Mystery Present (${actor.name})`, type: "npc", img: PRESENT_IMG, prototypeToken: { name: label, texture: { src: PRESENT_IMG } },
     system: {
       abilities: { str: { value: 10 }, dex: { value: 1 }, con: { value: 10 }, int: { value: 1 }, wis: { value: 1 }, cha: { value: 1 } },
       attributes: { hp: { value: 20, max: 20 }, ac: { calc: "flat", flat: 11 }, movement: { walk: 0 } },
@@ -101,7 +102,7 @@ export async function placeBox(actor, item) {
     flags: { [MODULE]: { mysteryPresent: actor.uuid } }
   }, canvas.scene.id, Math.floor(p.x / g) * g, Math.floor(p.y / g) * g, 0);
   await actor.createEmbeddedDocuments("ActiveEffect", [eff({
-    name: label, img: BOX_IMG, origin: item.uuid,
+    name: label, img: PRESENT_IMG, origin: item.uuid,
     flags: { mysteryBox: { token: s.token, actor: s.actor, label, triggered: false, kinds: [], created: {} } },
     desc: "<p>A gift-wrapped Mystery Present (AC 11, 20 hit points) sits on the ground. Clap (bonus action) to unwrap it.</p>"
   })]);
@@ -382,7 +383,7 @@ export function registerMysteryHooks() {
 /** The Sack of Mystery Presents. `text` is the Mystery Box section copied from the installed Boxu Boxu fruit, when found. */
 export function mysteryBoxItem(A, text) {
   const acts = [
-    A("mboxplace", "utility", "Mystery Present", { uses: [2, "day"], range: 30, img: BOX_IMG, sort: 1 }),
+    A("mboxplace", "utility", "Mystery Present", { uses: [2, "day"], range: 30, img: PRESENT_IMG, sort: 1 }),
     A("mboxclap", "utility", "Clap: Unwrap the Present", { act: "bonus", img: "icons/magic/control/buff-luck-fortune-rainbow.webp", sort: 2 }),
     A("mboxend", "utility", "Remove Present", { act: "none", img: "icons/magic/control/silhouette-hold-change-blue.webp", sort: 3 }),
     A("mboxstore", "utility", "Bottomless Sack: Store Object", { img: "icons/containers/bags/sack-simple-leather-tan.webp", sort: 4 }),
