@@ -1,7 +1,7 @@
 /**
  * Devil Fruit Automation — Foundry v14 / dnd5e 6 / MidiQOL / DAE.
  * Automates Ankylosaurus, Nika (Mythical Zoan + EHB rubber), Kato Kato (Lumberjack), Mero Mero (Love), Kopi Kopi (Copycat)
- * Moku Moku (Smoke), Raki Raki (Luck), Yomi Yomi (Resurrection) and Hira Hira (Flag)
+ * Moku Moku (Smoke), Raki Raki (Luck), Yomi Yomi (Resurrection), Hira Hira (Flag), Yuki Yuki (Snow) and the Boxu Boxu Mystery Box
  * from Dungeons & Devilfruits Expanded.
  */
 import { MODULE, ITEM_PACK, notify, rollData, registerSocket, registerOp, isAwakened, fruitFlag, scaling, esc } from "./common.mjs";
@@ -14,6 +14,8 @@ import * as K from "./copycat.mjs";
 import * as M from "./smoke.mjs";
 import { registerNpcHooks } from "./npcs.mjs";
 import * as P from "./paramecia.mjs";
+import * as SN from "./snow.mjs";
+import * as MB from "./mystery.mjs";
 
 /* Handlers by name. Signature: (actor, item, activity, workflow?) */
 const HANDLERS = {
@@ -31,6 +33,7 @@ const HANDLERS = {
   copyCurse: (a, i) => K.copyCurse(a, i), dispelCopy: a => K.dispelCopy(a),
   elementalForm: (a, i) => M.elementalForm(a, i), endElementalForm: a => M.endElementalForm(a), smokePrisonResult: M.smokePrisonResult,
   ...P.HANDLERS,
+  ...SN.HANDLERS, ...MB.HANDLERS,
   async toggleAwaken(actor, item) {
     if (!game.user.isGM) return notify("Only the GM can toggle awakening.", "warn");
     const v = !item.getFlag(MODULE, "awakened");
@@ -79,6 +82,7 @@ const PRE = {
   copyTarget: actor => K.copyTargetCheck(actor),
   notWhileCopied: actor => K.notWhileCopied(actor),
   ...P.PRE,
+  ...SN.PRE, ...MB.PRE,
   requireFrenzy(actor) {
     if (actor.effects.find(e => e.flags?.[MODULE]?.frenzy && !e.disabled)) return true;
     notify("Root Lash only works while Forest Frenzy is active.", "warn");
@@ -127,6 +131,8 @@ Hooks.once("ready", async () => {
   M.registerSmokeHooks();
   registerNpcHooks();
   P.registerParameciaHooks();
+  SN.registerSnowHooks();
+  MB.registerMysteryHooks();
   F.registerFeatureHooks();
   registerFxHooks();
   // Actors are first prepared before @devilfruit data can resolve, which leaves charges at 0; prepare fruit holders again.
