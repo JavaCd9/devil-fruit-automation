@@ -571,7 +571,7 @@ export async function buildCompendiums() {
   } catch (err) { console.error(MODULE, err); }
   await Item.implementation.createDocuments(items, { pack: itemPack.collection, keepId: true });
   let npcs = 0;
-  try { npcs = await buildNpcs(ensurePack); } catch (err) { console.error(MODULE, err); notify(`Couldn't build the NPC compendium: ${err.message}`, "error"); }
+  try { npcs = await buildNpcs(ensurePack, items); } catch (err) { console.error(MODULE, err); notify(`Couldn't build the NPC compendium: ${err.message}`, "error"); }
   await game.settings.set(MODULE, "builtVersion", buildStamp());
   notify(`Built ${items.filter(i => i.flags?.[MODULE]?.fruit).length} automated fruits${items.some(i => i.flags?.[MODULE]?.mysteryItem) ? " and the Sack of Mystery Presents" : ""} in "${itemPack.title}"${npcs ? ` and ${npcs} NPCs in "D&DF NPCs (Automated)"` : ""}${cprSpells ? ` (${cprSpells} fruit spells use Cauldron of Plentiful Resources automation)` : ""}.`);
 }

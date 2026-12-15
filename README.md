@@ -143,7 +143,7 @@ still costs fruit charges and uses your Devil Fruit DC. Spells CPR doesn't have 
 rebuilds the compendiums on the next load; then run `game.devilFruits.refreshActorFruits(actor)` for actors who already hold a fruit.
 
 ## Pirate NPCs (by CoolG)
-The build also makes a world compendium **D&DF NPCs (Automated)** with four stat blocks: **Tinkerer [Rookie]**,
+The build also makes a world compendium **D&DF NPCs (Automated)** with four pirate stat blocks (plus the Elbaf Snow Giant below): **Tinkerer [Rookie]**,
 **Pirate Elite [Officer]**, **Pirate Tank [Rookie]** and **Pirate Medic [Rookie]**. Drag them into the Actors tab.
 
 Attack bonuses, damage, saves, skills, spell DC and AC come from the creature's own scores, proficiency bonus (from CR) and
@@ -163,6 +163,25 @@ identifier (`dfa-npc-…`), so they also work when dragged onto another creature
 | **Gritty Resilience** | Damage of 10 or less from one source is reduced by 2 (MidiQOL and sheet damage). |
 | **Brute** | One extra die of the weapon's own damage on melee weapon attacks. |
 | **Battlefield Medic** (bonus, 3/day) | One 2d8 roll heals every ally within 30 ft. |
+
+### Elbaf Snow Giant (CR 10)
+Also in **D&DF NPCs (Automated)**: a Gargantuan giant carrying the automated **Yuki Yuki no Mi** (15 charges, DC 15, +7)
+and its **Sack of Mystery Presents**. It needs D&DF Expanded installed (the fruit and sack come from it).
+
+| Feature | What happens |
+|---|---|
+| **Spear** / **Bite** | Spear +12, 3d6 + 8, reach 15 ft. Bite (+12, 4d6 + 8 piercing + 4d6 cold, DC 15 CON or grappled) only works in Snow Demon form, and the Spear is blocked there. Each has a *Predictive Strike* (reaction) and a legendary version. |
+| **Shield Bash** | +12, 2d6 + 8 bludgeoning; on a hit, DC 16 STR save or prone. |
+| **Snow Demon (Phase 2)** | The first time it drops to 95 HP or fewer, the GM is asked; yes spends 3 charges and starts Snow Demon (80 temp HP; ends when they're gone). |
+| **Santa's Sack** | Mystery Present has no daily limit; up to 4 unopened presents (named Mystery Present 1–4). Target a present before *Unwrap* to pick it. Legendary *Present Toss* and *Unwrap*. |
+| **Soul Ravage** (Recharge 6) | Use after a melee hit: DC 15 CON. On a failure the target's fruit forms, fruit effects and concentration end, and its fruit can't be used until the end of its next turn. Non-fruit users are unaffected. |
+| **Roar of the Monarch** (1/day) | 45 ft cone, DC 15 CON or deafened and frightened for 1 minute (save at the end of each turn). |
+| **Lord's Demand** (3/day) | DC 15 WIS within 60 ft; the effect reminds the target to follow the command. |
+| **Command the Battlefield** (Recharge 5–6) | Hostile creatures within 120 ft get disadvantage on DEX saves for 1 minute. Difficult terrain and half cover are left to the table. |
+| **Legendary actions** (3) | Spear/Bite, Present Toss, Unwrap, Snow Tunnel, Blizzard (Snow Storm, 2 actions, 1 charge); dnd5e spends the legendary actions. |
+
+Left to the table: Haki Knowledge, Legendary Resistance (tracked on the sheet), Sea Weakness, Multiattack, and moving a
+grappled creature through Snow Tunnel.
 | **Extra Bandage** | Anyone the Medic heals (Battlefield Medic or a healing spell) gets 1d6 temporary HP. |
 
 Gear: Saber (1d8 slashing, finesse), Pistol (1d10 piercing, 30/90), Greatclub; Thick Shirt (light armor 11 + DEX),
