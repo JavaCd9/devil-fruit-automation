@@ -21,7 +21,9 @@ Players don't need to open the fruit item:
   Awakening abilities (Awakened Form, Gear Fifth, Forest Frenzy and Root Lash, Love Arrow Storm) only appear here once the
   fruit is awakened.
 - **Spells tab**: fruit spells are listed under **Additional Spells** with the Devil Fruit DC/attack, paying fruit charges
-  (upcasting spends more). An awakening spell (Smoke's Explosive Plume) is listed only once the fruit is awakened.
+  (upcasting spends more). An awakening spell (Smoke's Explosive Plume) is listed only once the fruit is awakened. Spells
+  above your highest Devil Fruit spell level (the Logia scale for Logia fruits) stay hidden until you level up, and can't be
+  cast from the fruit either. While Copy Curse is active, only the copied fruit's spells are listed, not Kopi Kopi's own.
 
 The entries are created, updated and removed automatically when a fruit is added, changed or deleted, and they come
 along into Beast Form and Gear 4th/5th. Turn it off with *Settings → Devil Fruit Automation → Fruit abilities on the
