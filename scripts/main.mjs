@@ -17,6 +17,8 @@ import * as P from "./paramecia.mjs";
 import * as SN from "./snow.mjs";
 import * as MB from "./mystery.mjs";
 import * as GI from "./giant.mjs";
+import { registerSpellTextHooks } from "./spelltext.mjs";
+registerSpellTextHooks(); // before "ready", so it also fills spells already on sheets
 
 /* Handlers by name. Signature: (actor, item, activity, workflow?) */
 const HANDLERS = {

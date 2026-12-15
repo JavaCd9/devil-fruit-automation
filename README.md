@@ -144,6 +144,9 @@ With **Cauldron of Plentiful Resources** (`chris-premades`) active, each fruit s
 spell when CPR has one (its 2014 spells first, then 2024 for the few CPR only has there, such as Guidance and Bane). The spell
 still costs fruit charges and uses your Devil Fruit DC. Spells CPR doesn't have keep the plain version. Turning CPR on or off
 rebuilds the compendiums on the next load; then run `game.devilFruits.refreshActorFruits(actor)` for actors who already hold a fruit.
+CPR's spells come without description text, so a fruit spell on a sheet with no description gets the text of the
+same-named spell from your world items, Yaisoula's Book of Spells, the dnd5e spell compendiums or any other spell compendium
+you have installed (filled in when it is added and whenever the world loads).
 
 ## Pirate NPCs (by CoolG)
 The build also makes a world compendium **D&DF NPCs (Automated)** with four pirate stat blocks (plus the Elbaf Snow Giant below): **Tinkerer [Rookie]**,
