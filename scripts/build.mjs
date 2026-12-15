@@ -7,6 +7,7 @@ import { MODULE, EXP_PACK, BASE_PACK, ITEM_PACK, ACTOR_PACK, C, eff, notify } fr
 import { kopiItemData } from "./copycat.mjs";
 import { SMOKE_STRIKE, LOGIA_IGNORE_RESISTANCE } from "./smoke.mjs";
 import { buildNpcs } from "./npcs.mjs";
+import { mysteryBoxItem } from "./mystery.mjs";
 
 /* ---------------------------------------------------------------- */
 /*  Activity builder (dnd5e 6 schema; omitted fields use defaults)   */
@@ -301,6 +302,48 @@ export const SPECS = [
     }
   },
   {
+    // Yuki Yuki no Mi (Snow): Very Rare Solid Logia, Logia Charge Scaling.
+    key: "yuki", src: [EXP_PACK, "Jnsp9k1Gdvhtm121"], rarity: "veryRare", charges: "@devilfruit.logiaCharges",
+    effects: [
+      eff({ id: aid("logiaimmunity"), name: "Logia Immunity (Snow)", img: "icons/magic/water/snowflake-ice-blue-white.webp", transfer: true,
+        desc: "Immune to cold damage and to nonmagical bludgeoning, piercing and slashing damage. You cross ice and snow difficult terrain without extra movement. Your devil fruit spells and features ignore damage resistances (the GM decides counter-properties).",
+        changes: [LOGIA_IGNORE_RESISTANCE, C("system.traits.di.value", "add", "cold"), C("system.traits.di.value", "add", "bludgeoning"), C("system.traits.di.value", "add", "piercing"),
+          C("system.traits.di.value", "add", "slashing"), C("system.traits.di.bypasses", "add", "mgc")] })
+    ],
+    activities: () => {
+      const acts = [
+        A("elemental", "utility", "Elemental Form (Solid)", { uses: ["@prof", "lr"], img: "icons/magic/water/snowflake-ice-blue-white.webp", sort: 1 }),
+        A("endelemental", "utility", "End Elemental Form", { act: "none", img: ICON.revert, sort: 2 }),
+        A("reform", "utility", "Solid Form: Shatter and Reform", { act: "bonus", range: 30, img: "icons/magic/water/ice-crystal-white.webp", sort: 3 }),
+        A("frostbite", "cast", "Crippling Frost: Frostbite", { spell: `${YAI}HyW99xK8anTGOpc9`, sort: 4 }),
+        A("snowstorm", "utility", "Snow Storm", { charges: 1, range: 60, template: ["circle", 30], minutes: 10, img: "icons/magic/water/snowflake-ice-snow-white.webp", sort: 5 }),
+        A("endstorm", "utility", "Snow Storm: Dismiss", { act: "bonus", img: ICON.revert, sort: 6 }),
+        A("snowtunnel", "utility", "Snow Tunnels", { img: "icons/magic/water/wave-water-blue.webp", sort: 7 }),
+        A("snowdemon", "utility", "Snow Demon", { charges: 3, minutes: 1, img: "icons/creatures/abilities/fang-tooth-blood-red.webp", sort: 8 }),
+        A("demonbite", "attack", "Snow Demon: Bite", { range: 5, affects: ["creature", 1], classification: "weapon", img: "icons/creatures/abilities/mouth-teeth-sharp.webp", sort: 9,
+          damage: [part("4d6", ["piercing"]), part("4d6", ["cold"])] }),
+        A("enddemon", "utility", "Snow Demon: Revert", { act: "bonus", img: ICON.revert, sort: 10 }),
+        castL("agathys", "Armor of Agathys", `${YAI}PpkV9ZRj1aghq0ns`, 1, 1, 11),
+        castL("snowball", "Snilloc's Snowball Swarm", `${YAI}EDtJRjk8TNhpelBS`, 2, 2, 12),
+        castL("elementalweapon", "Elemental Weapon (cold)", `${YAI}npCiLVQU4DPijC3J`, 3, 3, 13),
+        castL("icestorm", "Ice Storm", "Compendium.dnd5e.spells.Item.WN2LWEljYU6QqnRH", 4, 4, 14),
+        castL("coneofcold", "Cone of Cold", "Compendium.dnd5e.spells.Item.RpKjTlYASrfqUPVA", 5, 5, 15),
+        castL("investice", "Investiture of Ice", `${YAI}ezAOg7YnT9aPwgTO`, 6, 6, 16),
+        castL("wallofice", "Wall of Ice", "Compendium.dnd5e.spells.Item.fzZnVKLmBMo2f5up", 6, 6, 17),
+        A("igloo", "cast", "Awakening: Ten-Layer Igloo (Prismatic Wall, all blue)", { uses: [1, "day"], spell: "Compendium.dnd5e.spells.Item.jmfu8zj4zjjzUbeh", sort: 18 }),
+        gmAwaken(19)
+      ];
+      acts.find(a => a._id === aid("elemental")).duration = { units: "minute", value: "ceil(@devilfruit.level / 2)", special: "", concentration: false, override: false };
+      return acts;
+    },
+    handlers: {
+      post: { [aid("elemental")]: "solidForm", [aid("endelemental")]: "endElementalForm", [aid("reform")]: "shatterReform", [aid("endstorm")]: "dismissStorm",
+        [aid("snowtunnel")]: "snowTunnel", [aid("snowdemon")]: "snowDemon", [aid("enddemon")]: "endDemon", [aid("gmawaken")]: "toggleAwaken" },
+      complete: { [aid("snowstorm")]: "snowStormPlaced", [aid("demonbite")]: "biteResult" },
+      pre: { [aid("reform")]: "requireSolid", [aid("endstorm")]: "requireStorm", [aid("demonbite")]: "requireDemon", [aid("igloo")]: "requireAwakened" }
+    }
+  },
+  {
     // Hira Hira no Mi (Flag): Uncommon Body Enhancer Paramecia.
     key: "hira", src: [EXP_PACK, "Cha6psoWYtCQylRd"], rarity: "uncommon", charges: true,
     activities: () => {
@@ -343,7 +386,8 @@ const SECTION = {
   elemental: "Elemental Form", endelemental: "Elemental Form", smokeprison: "Smoke Prison",
   luckdie: "Luck Control", useluck: "Luck Control", luckthief: "Luck Thief", jinx: "Luck Thief", stealluck: "Luck Thief", wheel: "Awakening",
   rebirth: "Rebirth", spectral: "Spectral Form", endspectral: "Spectral Form", reattach: "Gift of the Underworld", underworld: "Awakening",
-  flaghuman: "Flag Human", endflag: "Flag Human", flutterobject: "Fluttering Object", flutterattack: "Fluttering Attack", tempest: "Awakening", windblast: "Awakening"
+  flaghuman: "Flag Human", endflag: "Flag Human", flutterobject: "Fluttering Object", flutterattack: "Fluttering Attack", tempest: "Awakening", windblast: "Awakening",
+  reform: "Elemental Form", snowstorm: "Snow Storm", endstorm: "Snow Storm", snowtunnel: "Snow Tunnels", snowdemon: "Snow Demon", demonbite: "Snow Demon", enddemon: "Snow Demon"
 };
 const FIXED = {
   revertform: "<p>Return to your normal form (bonus action). Hit points return to what you had before transforming.</p>",
@@ -519,11 +563,17 @@ export async function buildCompendiums() {
     it._stats = { ...(it._stats ?? {}), compendiumSource: null, duplicateSource: null };
     items.push(it);
   }
+  // The Boxu Boxu Mystery Box as a carried item (text from the installed fruit when found).
+  try {
+    let text = null;
+    try { const boxu = await findIn([EXP_PACK, "aatjqsOtxS41HZy0"], "items"); const s = sectionsOf(boxu?.system?.description?.value); text = s["Mystery Box"] ?? null; } catch { /* fruit not installed */ }
+    items.push(mysteryBoxItem(A, text));
+  } catch (err) { console.error(MODULE, err); }
   await Item.implementation.createDocuments(items, { pack: itemPack.collection, keepId: true });
   let npcs = 0;
   try { npcs = await buildNpcs(ensurePack); } catch (err) { console.error(MODULE, err); notify(`Couldn't build the NPC compendium: ${err.message}`, "error"); }
   await game.settings.set(MODULE, "builtVersion", buildStamp());
-  notify(`Built ${items.length} automated fruits in "${itemPack.title}"${npcs ? ` and ${npcs} NPCs in "D&DF NPCs (Automated)"` : ""}${cprSpells ? ` (${cprSpells} fruit spells use Cauldron of Plentiful Resources automation)` : ""}.`);
+  notify(`Built ${items.filter(i => i.flags?.[MODULE]?.fruit).length} automated fruits${items.some(i => i.flags?.[MODULE]?.mysteryItem) ? " and the Mystery Box" : ""} in "${itemPack.title}"${npcs ? ` and ${npcs} NPCs in "D&DF NPCs (Automated)"` : ""}${cprSpells ? ` (${cprSpells} fruit spells use Cauldron of Plentiful Resources automation)` : ""}.`);
 }
 
 /** Replace an actor's existing copy of an automated fruit with the latest compendium version (keeps charges spent). */
