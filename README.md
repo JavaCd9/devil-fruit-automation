@@ -1,6 +1,6 @@
 # Devil Fruit Automation (D&DF Expanded)
 
-Foundry v14 / dnd5e 6.1 automation for ten fruits (plus a Mystery Box item) from **Dungeons & Devilfruits Expanded**, built on MidiQOL, DAE and socketlib.
+Foundry v14 / dnd5e 6.1 automation for ten fruits (plus the Sack of Mystery Presents) from **Dungeons & Devilfruits Expanded**, built on MidiQOL, DAE and socketlib.
 Fruit text and stat blocks are copied at load time from your installed D&DF modules; this module only adds activities, effects and scripts.
 
 ## Install / use
@@ -121,17 +121,20 @@ Feature and one Action, plus one more Feature or Action per extra option from ad
 | **Hira Hira (Flag)** | **Flag Human** (1, 1 min): advantage on DEX saves and Acrobatics; **Revert** (bonus) ends it. **Fluttering Attack** (bonus, 1 min): choose a melee weapon or your unarmed strikes; it reaches 15 ft (MidiQOL range check). **Fluttering Object**: card only. Spells: Earth Ripple (Earth Tremor) 1 (upcast), Wind Ripple (Gust of Wind) 2, Levitate 2, Flutter Dance (Kinetic Jaunt) 2, Rippling Release (Conjure Barrage) 3. **Billowing Tempest** (awakened, 1/day, 1 min): you and up to four creatures within 30 ft get Investiture of Wind (60 ft fly, ranged weapon attacks against you at disadvantage) plus Flag Human; you get **Wind Blast** (15 ft cube within 60 ft, CON save, 2d10 bludgeoning, half on a success). |
 | **Yuki Yuki (Snow)** | **Logia Immunity**: immune to cold and nonmagical bludgeoning/piercing/slashing; your fruit spells and abilities ignore damage resistances. **Elemental Form (Solid)** (PB/long rest, ½ level minutes): +4 AC, advantage on STR checks and saves, melee attacks are magical and deal +½ level damage, fruit spells cost 1 charge less; **Shatter and Reform** (bonus, once per turn): click a spot within 30 ft. Ends when you're incapacitated or at 0 HP. **Crippling Frost**: Frostbite at will; a creature that takes cold damage from your fruit spells has its speed cut by 10 ft until your next turn. **Snow Storm** (1): place a 30 ft radius cloud within 60 ft for 10 minutes; other creatures starting their turn beneath one take 1d6 cold (the chat reminds you to push them 5 ft); **Dismiss** (bonus). **Snow Tunnels**: from inside a storm, click another snow-covered spot to travel there. **Snow Demon** (3, 1 min): Large (token grows to 2×2), 80 temporary HP, **Bite** 4d6 piercing + 4d6 cold that grapples on a failed CON save; ends when the temporary HP are gone or on **Revert** (bonus). Spells: Armor of Agathys 1, Snilloc's Snowball Swarm 2, Elemental Weapon 3, Ice Storm 4, Cone of Cold 5, Investiture of Ice 6, Wall of Ice 6 (Logia upcasting). **Ten-Layer Igloo** (awakened, 1/day): Prismatic Wall. |
 
-### Mystery Box (Boxu Boxu no Mi)
-**Mystery Box [Automated]** in "Devil Fruits — Automated" is a carried item with the Boxu Boxu Mystery Box ability, so
-anyone can use it. **Place Mystery Box** (action): click a spot within 5 ft; a box tile appears for 1 minute. **Clap**
-(bonus action, once per box): rolls the d10 table (1 rolls twice, rerolling 1s), centred on the box. The results:
-magic cookies each turn (goodberry, 1 HP), a Wooden Dire Wolf construct token (neutral; it attacks the closest creature),
-an Animated Box (Medium animated object) fighting for you, CON save within 10 ft or turned into a box (incapacitated),
-an identified Wand of Magic Missiles, bludgeoning vulnerability within 30 ft, five +3 ammunition, Healing Word on the
-closest creature each turn, or a d100 Wild Magic Surge (looked up in a world roll table named "Wild Magic Surge" if you
-have one). Effects last 1 minute from the clap, then the box is destroyed and everything it made is removed (the
-ammunition just loses its +3); **End Mystery Box** (bonus) or deleting the box tile ends it early. DCs and modifiers use
-the holder's Devil Fruit DC and modifier.
+### Sack of Mystery Presents (Boxu Boxu no Mi sealed)
+**Sack of Mystery Presents** (wondrous item, uncommon) in "Devil Fruits — Automated". **Mystery Present** (2/day,
+action): click an unoccupied point within 30 ft; a gift-box token (AC 11, 20 HP) lands there. **Clap: Unwrap the
+Present** (bonus action) rolls the Boxu Boxu Mystery Box d10 table centred on the box (1 rolls twice, rerolling 1s):
+magic cookies each turn (goodberry, 1 HP), a Wooden Dire Wolf construct (neutral; it attacks the closest creature), an
+Animated Box fighting for you, CON save within 10 ft or turned into a box (incapacitated), an identified Wand of Magic
+Missiles, bludgeoning vulnerability within 30 ft, five +3 ammunition, Healing Word on the closest creature each turn, or a
+d100 Wild Magic Surge (looked up in a world roll table named "Wild Magic Surge" if you have one). Effects last 1 minute
+from the clap, then the box is destroyed and everything it made is removed (the ammunition just loses its +3). Breaking
+the box (0 HP), deleting its token or **Remove Present** ends it early; hurling a new present destroys the old one.
+**Bottomless Sack: Store / Release Object** (action) moves an inventory item into the sack (up to three) and back.
+**Sealed Fruit**: when the bearer dies (third failed death save, the dead condition, or an NPC at 0 HP), the stored
+objects spill back into the inventory and the Boxu Boxu no Mi appears in the Items sidebar, linked from chat. DCs and
+modifiers use the bearer's Devil Fruit DC and modifier.
 
 ### Cauldron of Plentiful Resources
 With **Cauldron of Plentiful Resources** (`chris-premades`) active, each fruit spell uses CPR's automated copy of the same
@@ -181,7 +184,7 @@ seastone or water ending Elemental Form. Luck: choosing a roll after seeing it (
 the "creature you can see" check. Resurrection: the body left behind by Spectral Form, the 1d10 force for ending inside an
 object, re-attaching limbs. Flag: Fluttering Object, squeezing through 1-inch gaps, fall damage, and Wind Blast's 10 ft push.
 Snow: the 5 ft Snow Storm push, the snowy ground itself, the 1d8 force for ending inside snow or ice, and bringing a grappled
-creature through Snow Tunnels. Mystery Box: the box's 20 HP / 11 AC, and resolving the Wild Magic Surge result.
+creature through Snow Tunnels. Sack: the 5-foot size limit on stored objects, the sack itself being destroyed, and resolving the Wild Magic Surge result.
 Seastone is not automated for any fruit, including the NPC rule that NPCs add
 their CON modifier to the seastone save.
 
