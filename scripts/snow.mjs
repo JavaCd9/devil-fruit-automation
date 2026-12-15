@@ -6,7 +6,7 @@
  * 4d6 + 4d6 bite that grapples on a failed CON save).
  * Logia immunity, the -1 charge discount and "ignore resistance" come from smoke.mjs (shared Logia rules).
  */
-import { MODULE, C, eff, notify, gm, esc, chat, dfDC, dfLevel, isResponsibleGM, tokenOf, distance, pickPoint } from "./common.mjs";
+import { MODULE, C, eff, notify, gm, esc, chat, dfDC, dfLevel, isResponsibleGM, tokenOf, distance, pickPoint, confirm } from "./common.mjs";
 import { teleport } from "./fx.mjs";
 
 export const YUKI = "yuki";
@@ -144,11 +144,12 @@ async function stormTurn(combat) {
 export async function snowTunnel(actor) {
   const self = tokenOf(actor);
   if (!self) return notify("Place your token on the scene first.", "warn");
-  const mine = allStorms();
-  if (!mine.some(t => inStorm(self, t))) return notify("Snow Tunnels needs you to stand on snow (inside a Snow Storm).", "warn");
-  const p = await pickPoint("Click an unoccupied space covered in snow");
+  // Snow Storms count as snow automatically; anywhere else (a snowy map, ice, drifts) the user confirms it.
+  if (!allStorms().some(t => inStorm(self, t))
+    && !await confirm("Snow Tunnels", `<p>Is <b>${esc(actor.name)}</b> standing on snow? Snow Tunnels moves you through snow to another snow-covered space connected to it.</p>`)) return;
+  const p = await pickPoint("Click an unoccupied snow-covered space connected to your snow");
   if (!p) return;
-  if (!mine.some(t => inStorm(p, t))) return notify("That space isn't covered in snow.", "warn");
+  if (canvas.tokens.placeables.some(t => t !== self && t.bounds?.contains(p.x, p.y))) return notify("That space is occupied.", "warn");
   const w = self.document.width * canvas.grid.size, h = self.document.height * canvas.grid.size;
   await teleport(self.document, p.x - w / 2, p.y - h / 2);
 }
