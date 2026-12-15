@@ -1,10 +1,12 @@
 /*
- * Mystery Box: the Boxu Boxu no Mi (Box) ability as an item anyone can carry.
- * Place Mystery Box (a box tile within 5 ft, 1 minute), Clap (bonus action: d10 on the Mystery Box table, centred on the
- * box; its effects last 1 minute, then the box is destroyed), End Mystery Box (bonus action).
- * DCs and modifiers are the holder's Devil Fruit DC / attack modifier (@devilfruit.*), which every actor has.
+ * Sack of Mystery Presents (wondrous item, uncommon, Boxu Boxu no Mi sealed inside).
+ * Mystery Present (2/day, action): hurl a gift box (a token: AC 11, 20 HP) to an unoccupied point within 30 ft.
+ * Clap (bonus action): unwrap it, rolling the Boxu Boxu Mystery Box d10 table centred on the box; effects last 1 minute,
+ * then the box is destroyed. Bottomless Sack: store up to three objects, release one as an action.
+ * Sealed Fruit: if the bearer dies, the Boxu Boxu no Mi tumbles out (chat card with the fruit) and the stored objects spill.
+ * DCs and modifiers are the bearer's Devil Fruit DC / attack modifier (@devilfruit.*), which every actor has.
  */
-import { MODULE, C, eff, notify, gm, esc, chat, dfDC, dfAttack, isResponsibleGM, registerOp, tokenOf, distance, pickPoint } from "./common.mjs";
+import { MODULE, EXP_PACK, C, eff, notify, gm, esc, chat, dfDC, dfAttack, isResponsibleGM, registerOp, tokenOf, distance, pickPoint, formDialog, selectField } from "./common.mjs";
 
 const BOX_IMG = "icons/containers/boxes/box-gift-green.webp";
 const flagOf = (e, k) => e?.flags?.[MODULE]?.[k];
@@ -28,46 +30,113 @@ registerOp("mboxCleanup", async created => {
   }
   for (const u of created.effects ?? []) { try { await (await fromUuid(u))?.delete(); } catch {} }
   if (created.tile) { try { await (await fromUuid(created.tile))?.delete(); } catch {} }
+  if (created.boxToken) { try { await (await fromUuid(created.boxToken))?.delete(); } catch {} }
+  if (created.boxActor) { try { await game.actors.get(created.boxActor)?.delete(); } catch {} }
+});
+/* Sealed Fruit: the Boxu Boxu no Mi as a world item (from the installed D&DF adventure), made once. */
+registerOp("mboxFruit", async () => {
+  const have = game.items.find(i => i.flags?.[MODULE]?.boxuFruit);
+  if (have) return have.uuid;
+  try {
+    const { findIn } = await import("./build.mjs");
+    const data = await findIn([EXP_PACK, "aatjqsOtxS41HZy0"], "items");
+    delete data._id; delete data.folder;
+    foundry.utils.setProperty(data, `flags.${MODULE}.boxuFruit`, true);
+    return (await Item.implementation.create(data)).uuid;
+  } catch (err) { console.warn(MODULE, err); return null; }
 });
 registerOp("mboxCreateItems", async (actorUuid, items) => {
   const a = await fromUuid(actorUuid);
   return a ? (await a.createEmbeddedDocuments("Item", items)).map(i => i.uuid) : [];
 });
 
-/** Box centre on the canvas (from its tile). */
+/** Box centre on the canvas (from the present's token). */
 async function boxCenter(effect) {
-  const tile = await fromUuid(flagOf(effect, "mysteryBox").tile ?? "");
-  return tile ? { x: tile.x + tile.width / 2, y: tile.y + tile.height / 2, tile } : null;
+  const tok = await fromUuid(flagOf(effect, "mysteryBox").token ?? "");
+  return tok ? { x: tok.x + tok.width * canvas.grid.size / 2, y: tok.y + tok.height * canvas.grid.size / 2, token: tok } : null;
 }
 const tokensNear = (pt, feet) => canvas.tokens.placeables.filter(t => t.actor && !t.document.hidden && distance(pt, t) <= feet);
 
-/* ---------------- Place / End ---------------- */
+/* ---------------- Mystery Present / Remove ---------------- */
+
+const occupied = p => canvas.tokens.placeables.some(t => t.bounds?.contains(p.x, p.y));
 
 export async function placeBox(actor, item) {
   const self = tokenOf(actor);
   if (!self) return notify("Place your token on the scene first.", "warn");
-  const p = await pickPoint("Click a spot on the ground within 5 ft for the Mystery Box");
+  const p = await pickPoint("Click an unoccupied point within 30 ft to hurl the Mystery Present");
   if (!p) return;
-  if (distance(self, p) > 5) return notify("The box has to be within 5 feet of you.", "warn");
+  if (distance(self, p) > 30) return notify("The present has to land within 30 feet of you.", "warn");
+  if (occupied(p)) return notify("That space is occupied.", "warn");
   const old = boxEffect(actor);
-  if (old) await old.delete();
+  if (old) { notify("Your previous Mystery Present is destroyed."); await old.delete(); }
   const g = canvas.grid.size;
-  const [tileId] = await gm("createTiles", canvas.scene.id, [{
-    texture: { src: BOX_IMG }, x: p.x - g / 2, y: p.y - g / 2, width: g, height: g, elevation: 0,
-    flags: { [MODULE]: { mysteryTile: actor.uuid } }
-  }]);
+  const s = await gm("mboxSummon", {
+    name: `Mystery Present (${actor.name})`, type: "npc", img: BOX_IMG, prototypeToken: { name: "Mystery Present", texture: { src: BOX_IMG } },
+    system: {
+      abilities: { str: { value: 10 }, dex: { value: 1 }, con: { value: 10 }, int: { value: 1 }, wis: { value: 1 }, cha: { value: 1 } },
+      attributes: { hp: { value: 20, max: 20 }, ac: { calc: "flat", flat: 11 }, movement: { walk: 0 } },
+      details: { type: { value: "custom", custom: "Object" }, cr: 0 },
+      traits: { di: { value: ["poison", "psychic"] }, ci: { value: ["blinded", "charmed", "deafened", "frightened", "paralyzed", "petrified", "poisoned", "stunned", "unconscious"] } }
+    },
+    flags: { [MODULE]: { mysteryPresent: actor.uuid } }
+  }, canvas.scene.id, Math.floor(p.x / g) * g, Math.floor(p.y / g) * g, 0);
   await actor.createEmbeddedDocuments("ActiveEffect", [eff({
-    name: "Mystery Box", img: BOX_IMG, ...minute(), origin: item.uuid,
-    flags: { mysteryBox: { tile: `${canvas.scene.uuid}.Tile.${tileId}`, triggered: false, kinds: [], created: {} } },
-    desc: "<p>A Mystery Box sits on the ground. Clap (bonus action) to trigger a random effect, or end it as a bonus action.</p>"
+    name: "Mystery Present", img: BOX_IMG, origin: item.uuid,
+    flags: { mysteryBox: { token: s.token, actor: s.actor, triggered: false, kinds: [], created: {} } },
+    desc: "<p>A gift-wrapped Mystery Present (AC 11, 20 hit points) sits on the ground. Clap (bonus action) to unwrap it.</p>"
   })]);
-  await chat(actor, "Mystery Box", `<p>${esc(actor.name)} sets down a Mystery Box.</p>`);
+  await chat(actor, "Mystery Present", `<p>${esc(actor.name)} reaches into the sack and hurls a gift-wrapped box.</p>`);
 }
 
 export async function endBox(actor) {
   const e = boxEffect(actor);
-  if (!e) return notify("You have no Mystery Box out.", "warn");
+  if (!e) return notify("You have no Mystery Present out.", "warn");
   await e.delete();
+}
+
+/* ---------------- Bottomless Sack (Box Storage) ---------------- */
+
+const STORABLE = ["weapon", "equipment", "consumable", "tool", "loot", "container"];
+const storedOf = item => flagOf(item, "stored") ?? [];
+
+export async function storeObject(actor, item) {
+  const stored = storedOf(item);
+  if (stored.length >= 3) return notify("The sack already holds three objects.", "warn");
+  const opts = actor.items.filter(i => i !== item && STORABLE.includes(i.type) && !flagOf(i, "mysteryItem")).map(i => ({ value: i.id, label: i.name }));
+  if (!opts.length) return notify("You have nothing to store.", "warn");
+  const res = await formDialog("Bottomless Sack", selectField("what", `Object to store (${stored.length}/3, no larger than a 5-foot cube)`, opts, opts[0].value), { ok: "Store" });
+  const it = res && actor.items.get(res.what);
+  if (!it) return;
+  const data = it.toObject();
+  await item.setFlag(MODULE, "stored", [...stored, data]);
+  await it.delete();
+  await chat(actor, "Bottomless Sack", `<p>${esc(actor.name)} stores <b>${esc(data.name)}</b> in the sack (${stored.length + 1}/3).</p>`);
+}
+
+export async function releaseObject(actor, item) {
+  const stored = storedOf(item);
+  if (!stored.length) return notify("The sack is empty.", "warn");
+  const res = await formDialog("Bottomless Sack", selectField("what", "Object to release", stored.map((d, i) => ({ value: String(i), label: d.name })), "0"), { ok: "Release" });
+  if (!res) return;
+  const i = Number(res.what), data = stored[i];
+  if (!data) return;
+  await actor.createEmbeddedDocuments("Item", [data]);
+  await item.setFlag(MODULE, "stored", stored.filter((_, k) => k !== i));
+  await chat(actor, "Bottomless Sack", `<p>${esc(actor.name)} pulls <b>${esc(data.name)}</b> out of the sack.</p>`);
+}
+
+/** Sealed Fruit: the bearer died. The fruit tumbles out and the stored objects spill into the inventory. */
+async function sealedFruit(actor) {
+  for (const sack of actor.items.filter(i => flagOf(i, "mysteryItem") && !flagOf(i, "fruitReleased"))) {
+    const stored = storedOf(sack);
+    if (stored.length) await actor.createEmbeddedDocuments("Item", stored);
+    await sack.update({ [`flags.${MODULE}.stored`]: [], [`flags.${MODULE}.fruitReleased`]: true });
+    const TE = foundry.applications?.ux?.TextEditor?.implementation ?? TextEditor;
+    const uuid = await gm("mboxFruit");
+    const link = uuid ? await TE.enrichHTML(`@UUID[${uuid}]{Boxu Boxu no Mi}`) : "";
+    await chat(actor, "Sealed Fruit", `<p>The sack splits open: the <b>Boxu Boxu no Mi</b> reconstitutes and tumbles out, still wrapped like a present. ${link}</p>${stored.length ? `<p>Spilled out: ${stored.map(d => esc(d.name)).join(", ")}.</p>` : ""}`);
+  }
 }
 
 /* ---------------- Clap: the d10 table ---------------- */
@@ -77,7 +146,7 @@ export async function clapBox(actor, item) {
   if (!e) return notify("You have no Mystery Box out.", "warn");
   if (flagOf(e, "mysteryBox").triggered) return notify("This box has already been triggered.", "warn");
   const center = await boxCenter(e);
-  if (!center) return notify("The Mystery Box tile is gone.", "warn");
+  if (!center) return notify("The Mystery Present is gone.", "warn");
   const first = await new Roll("1d10").evaluate();
   await first.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: "Mystery Box (d10)" });
   const results = [];
@@ -89,7 +158,7 @@ export async function clapBox(actor, item) {
     }
   } else results.push(first.total);
 
-  const created = { tile: flagOf(e, "mysteryBox").tile, tokens: [], actors: [], items: [], ammo: [], effects: [] };
+  const created = { boxToken: flagOf(e, "mysteryBox").token, boxActor: flagOf(e, "mysteryBox").actor, tokens: [], actors: [], items: [], ammo: [], effects: [] };
   const kinds = [];
   for (const n of results) {
     try { await (EFFECTS[n]?.(actor, center, created, kinds)); } catch (err) { console.error(MODULE, err); notify(`Mystery Box result ${n} failed: ${err.message}`, "error"); }
@@ -234,16 +303,16 @@ const EFFECTS = {
 /* ---------------- Hooks ---------------- */
 
 export const PRE = {
-  requireBox(actor) { if (boxEffect(actor)) return true; notify("Place a Mystery Box first.", "warn"); return false; }
+  requireBox(actor) { if (boxEffect(actor)) return true; notify("Hurl a Mystery Present first.", "warn"); return false; }
 };
-export const HANDLERS = { placeBox, clapBox, endBox: a => endBox(a) };
+export const HANDLERS = { placeBox, clapBox, endBox: a => endBox(a), storeObject, releaseObject };
 
 export function registerMysteryHooks() {
   // Box gone (ended, timed out or destroyed): remove the box tile and everything it made.
   Hooks.on("deleteActiveEffect", (effect, options) => {
     const f = flagOf(effect, "mysteryBox");
     if (!isResponsibleGM() || !f || options?.dfaKeepBox) return;
-    gm("mboxCleanup", { ...(f.created ?? {}), tile: f.tile }).catch(err => console.error(MODULE, err));
+    gm("mboxCleanup", { ...(f.created ?? {}), boxToken: f.token, boxActor: f.actor }).catch(err => console.error(MODULE, err));
   });
   // Foundry 14 suppresses timed-out effects instead of deleting them.
   Hooks.on("updateActiveEffect", (effect, changes) => {
@@ -262,31 +331,56 @@ export function registerMysteryHooks() {
       if (kinds.includes("heal") && center) await healingWord(actor, center);
     })().catch(err => console.error(MODULE, err));
   });
-  // The box tile deleted by hand: the box is destroyed.
-  Hooks.on("deleteTile", tile => {
-    const owner = flagOf(tile, "mysteryTile");
-    if (!isResponsibleGM() || !owner) return;
-    fromUuid(owner).then(a => { const e = boxEffect(a?.actor ?? a); if (e && flagOf(e, "mysteryBox").tile === tile.uuid) e.delete(); }).catch(() => null);
+  // The present destroyed (0 HP) or its token deleted: the box and its effects end.
+  const destroyed = owner => fromUuid(owner).then(a => boxEffect(a?.actor ?? a)?.delete()).catch(() => null);
+  Hooks.on("updateActor", (actor, changes) => {
+    if (!isResponsibleGM()) return;
+    const hp = foundry.utils.getProperty(changes, "system.attributes.hp.value");
+    if (hp === undefined || Number(hp) > 0) return;
+    const owner = flagOf(actor, "mysteryPresent");
+    if (owner) { notify("The Mystery Present is destroyed."); destroyed(owner); return; }
+    // Sealed Fruit: an NPC bearer dropping to 0 HP dies.
+    if (actor.type === "npc" && actor.items.some(i => flagOf(i, "mysteryItem"))) sealedFruit(actor).catch(err => console.error(MODULE, err));
+  });
+  Hooks.on("deleteToken", tok => {
+    const owner = isResponsibleGM() && flagOf(tok.actor, "mysteryPresent");
+    if (owner) destroyed(owner);
+  });
+  // Sealed Fruit: a character bearer dies (third failed death save or the dead condition).
+  Hooks.on("updateActor", (actor, changes) => {
+    if (!isResponsibleGM() || actor.type === "npc" || !actor.items.some(i => flagOf(i, "mysteryItem"))) return;
+    const fails = foundry.utils.getProperty(changes, "system.attributes.death.failure");
+    if (fails !== undefined && Number(fails) >= 3) sealedFruit(actor).catch(err => console.error(MODULE, err));
+  });
+  Hooks.on("createActiveEffect", effect => {
+    const actor = effect.parent;
+    if (!isResponsibleGM() || !(actor instanceof Actor) || !effect.statuses?.has("dead") || !actor.items.some(i => flagOf(i, "mysteryItem"))) return;
+    sealedFruit(actor).catch(err => console.error(MODULE, err));
   });
 }
 
-/** The carried item. `text` is the Mystery Box section copied from the installed Boxu Boxu fruit, when found. */
+/** The Sack of Mystery Presents. `text` is the Mystery Box section copied from the installed Boxu Boxu fruit, when found. */
 export function mysteryBoxItem(A, text) {
   const acts = [
-    A("mboxplace", "utility", "Place Mystery Box", { range: 5, img: BOX_IMG, sort: 1 }),
-    A("mboxclap", "utility", "Clap: Trigger the Mystery Box", { act: "bonus", img: "icons/magic/control/buff-luck-fortune-rainbow.webp", sort: 2 }),
-    A("mboxend", "utility", "End Mystery Box", { act: "bonus", img: "icons/magic/control/silhouette-hold-change-blue.webp", sort: 3 })
+    A("mboxplace", "utility", "Mystery Present", { uses: [2, "day"], range: 30, img: BOX_IMG, sort: 1 }),
+    A("mboxclap", "utility", "Clap: Unwrap the Present", { act: "bonus", img: "icons/magic/control/buff-luck-fortune-rainbow.webp", sort: 2 }),
+    A("mboxend", "utility", "Remove Present", { act: "none", img: "icons/magic/control/silhouette-hold-change-blue.webp", sort: 3 }),
+    A("mboxstore", "utility", "Bottomless Sack: Store Object", { img: "icons/containers/bags/sack-simple-leather-tan.webp", sort: 4 }),
+    A("mboxrelease", "utility", "Bottomless Sack: Release Object", { img: "icons/containers/bags/sack-simple-leather-tan.webp", sort: 5 })
   ];
-  const desc = text || "<p><strong>Mystery Box.</strong> Place a box within 5 feet that stays a Mystery Box for 1 minute. As a bonus action, clap to roll a d10 on the Mystery Box table and trigger an effect centred on the box (Boxu Boxu no Mi).</p>";
-  for (const a of acts) a.flags = { ...(a.flags ?? {}), [MODULE]: { desc } };
-  const id = a => acts.find(x => x.name.startsWith(a))._id;
+  const present = "<p><strong>Mystery Present (2/Day).</strong> As an action, the bearer reaches into the sack and hurls a gift-wrapped 5-foot box to an unoccupied point within 30 feet. The box has AC 11 and 20 hit points. While the box exists, the bearer can clap their hands to unwrap it as a bonus action, rolling on the Mystery Box table of the Boxu Boxu no Mi. Effects last 1 minute, then the box is destroyed. Effects use the bearer's Devil Fruit save DC and attack modifier.</p>";
+  const storage = "<p><strong>Bottomless Sack.</strong> The bearer can use the Box Storage feature of the Boxu Boxu no Mi through the sack, storing up to three objects no larger than a 5-foot cube inside it. As an action, the bearer can release one stored object.</p>";
+  const sealed = "<p><strong>Sealed Fruit.</strong> If the sack is destroyed or its bearer dies, the Boxu Boxu no Mi reconstitutes and tumbles out of the sack, still wrapped like a present.</p>";
+  const table = text ? `<hr><p><em>The Mystery Box table (Boxu Boxu no Mi):</em></p>${text}` : "";
+  for (const a of acts) a.flags = { ...(a.flags ?? {}), [MODULE]: { desc: a._id.includes("store") || a._id.includes("release") ? storage : present + table } };
+  const [P, CL, E, ST, RL] = acts.map(a => a._id);
   return {
-    name: "Mystery Box [Automated]", type: "equipment", img: BOX_IMG,
+    name: "Sack of Mystery Presents", type: "equipment", img: "icons/containers/bags/sack-twisted-leather-red.webp",
     system: {
-      type: { value: "trinket", baseItem: "" }, rarity: "rare", identified: true, equipped: true, identifier: "dfa-mystery-box",
-      description: { value: `${desc}<p><em>From the Boxu Boxu no Mi (Box). Uses the holder's Devil Fruit DC and modifier.</em></p>`, chat: "" },
+      type: { value: "trinket", baseItem: "" }, rarity: "uncommon", identified: true, equipped: true, identifier: "dfa-sack-of-mystery-presents",
+      description: { value: `<p><em>Wondrous item, uncommon (Boxu Boxu no Mi sealed)</em></p><p>A giant red sack, patched and frost-stiff, cinched with a braided rope. A Boxu Boxu no Mi is sealed inside, and the sack is always heavy with gift-wrapped boxes that rattle, growl, and sometimes giggle.</p>${present}${storage}${sealed}${table}`, chat: "" },
       activities: Object.fromEntries(acts.map(a => [a._id, a]))
     },
-    flags: { [MODULE]: { mysteryItem: true, post: { [id("Place")]: "placeBox", [id("Clap")]: "clapBox", [id("End")]: "endBox" }, pre: { [id("Clap")]: "requireBox", [id("End")]: "requireBox" } } }
+    flags: { [MODULE]: { mysteryItem: true, post: { [P]: "placeBox", [CL]: "clapBox", [E]: "endBox", [ST]: "storeObject", [RL]: "releaseObject" }, pre: { [CL]: "requireBox", [E]: "requireBox" } } }
   };
 }

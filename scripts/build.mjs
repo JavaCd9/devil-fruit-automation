@@ -445,7 +445,7 @@ function localImages(data) {
     .replace(/https:\/\/assets\.forge-vtt\.com\/bazaar\/core\//g, ""));
 }
 
-async function findIn([packId, id], coll) {
+export async function findIn([packId, id], coll) {
   for (const adv of await adventures(packId)) {
     const d = adv[coll]?.find(x => (x._id ?? x.id) === id);
     if (d) return d.toObject ? d.toObject() : foundry.utils.deepClone(d);
@@ -563,7 +563,7 @@ export async function buildCompendiums() {
     it._stats = { ...(it._stats ?? {}), compendiumSource: null, duplicateSource: null };
     items.push(it);
   }
-  // The Boxu Boxu Mystery Box as a carried item (text from the installed fruit when found).
+  // The Sack of Mystery Presents (Boxu Boxu Mystery Box) (text from the installed fruit when found).
   try {
     let text = null;
     try { const boxu = await findIn([EXP_PACK, "aatjqsOtxS41HZy0"], "items"); const s = sectionsOf(boxu?.system?.description?.value); text = s["Mystery Box"] ?? null; } catch { /* fruit not installed */ }
@@ -573,7 +573,7 @@ export async function buildCompendiums() {
   let npcs = 0;
   try { npcs = await buildNpcs(ensurePack); } catch (err) { console.error(MODULE, err); notify(`Couldn't build the NPC compendium: ${err.message}`, "error"); }
   await game.settings.set(MODULE, "builtVersion", buildStamp());
-  notify(`Built ${items.filter(i => i.flags?.[MODULE]?.fruit).length} automated fruits${items.some(i => i.flags?.[MODULE]?.mysteryItem) ? " and the Mystery Box" : ""} in "${itemPack.title}"${npcs ? ` and ${npcs} NPCs in "D&DF NPCs (Automated)"` : ""}${cprSpells ? ` (${cprSpells} fruit spells use Cauldron of Plentiful Resources automation)` : ""}.`);
+  notify(`Built ${items.filter(i => i.flags?.[MODULE]?.fruit).length} automated fruits${items.some(i => i.flags?.[MODULE]?.mysteryItem) ? " and the Sack of Mystery Presents" : ""} in "${itemPack.title}"${npcs ? ` and ${npcs} NPCs in "D&DF NPCs (Automated)"` : ""}${cprSpells ? ` (${cprSpells} fruit spells use Cauldron of Plentiful Resources automation)` : ""}.`);
 }
 
 /** Replace an actor's existing copy of an automated fruit with the latest compendium version (keeps charges spent). */
