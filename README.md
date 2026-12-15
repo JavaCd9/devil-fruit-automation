@@ -172,7 +172,7 @@ and its **Sack of Mystery Presents**. It needs D&DF Expanded installed (the frui
 |---|---|
 | **Spear** / **Bite** | Spear +12, 3d6 + 8, reach 15 ft. Bite (+12, 4d6 + 8 piercing + 4d6 cold, DC 15 CON or grappled) only works in Snow Demon form, and the Spear is blocked there. Each has a *Predictive Strike* (reaction) and a legendary version. |
 | **Shield Bash** | +12, 2d6 + 8 bludgeoning; on a hit, DC 16 STR save or prone. |
-| **Snow Demon (Phase 2)** | The first time it drops to 95 HP or fewer, the GM is asked; yes spends 3 charges and starts Snow Demon (80 temp HP; ends when they're gone). |
+| **Snow Demon (Phase 2)** | The first time it drops to 95 HP or fewer, the GM is asked; yes spends 3 charges and starts Snow Demon: it shrinks to Large (2×2 token) with 80 temp HP, and returns to Gargantuan when they're gone. |
 | **Santa's Sack** | Mystery Present has no daily limit; up to 4 unopened presents (named Mystery Present 1–4). Target a present before *Unwrap* to pick it. Legendary *Present Toss* and *Unwrap*. |
 | **Soul Ravage** (Recharge 6) | Use after a melee hit: DC 15 CON. On a failure the target's fruit forms, fruit effects and concentration end, and its fruit can't be used until the end of its next turn. Non-fruit users are unaffected. |
 | **Roar of the Monarch** (1/day) | 45 ft cone, DC 15 CON or deafened and frightened for 1 minute (save at the end of each turn). |

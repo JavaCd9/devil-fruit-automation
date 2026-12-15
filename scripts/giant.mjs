@@ -147,7 +147,7 @@ export async function snowGiant(fruitItems) {
     text("frost", "Crippling Frost", "A creature that takes cold damage from the giant's Devil Fruit has its speed reduced by 10 ft. until the start of the giant's next turn.", "icons/magic/water/snowflake-ice-blue-white.webp"),
     feat("snowphase2", "Snow Demon (Phase 2)",
       P("The first time the giant drops to 95 hit points or fewer, it immediately spends 3 charges to become a snow demon for 1 minute. It gains 80 temporary hit points and replaces its Spear attacks with Bite. The form ends when the temporary hit points are gone.") +
-      P("<em>Automation:</em> the GM is asked when it first drops to 95 HP or fewer; yes spends 3 charges and starts the Snow Demon form."),
+      P("<em>Automation:</em> the GM is asked when it first drops to 95 HP or fewer; yes spends 3 charges and starts the Snow Demon form, shrinking the giant to Large (2×2) until it ends."),
       { img: "icons/creatures/abilities/fang-tooth-blood-red.webp" }),
     text("multiattack", "Multiattack", "The giant makes one Spear (or Bite) attack and one Shield Bash attack. It can replace the Shield Bash with Mystery Present.", "icons/skills/melee/blade-tips-triple-steel.webp"),
     text("predictive", "Predictive Strike (Reaction)", "When a creature misses the giant with a melee attack, the giant makes one Spear (or Bite) attack against that creature. <em>Automation:</em> use \"Predictive Strike\" on the Spear or Bite entry.", "icons/skills/melee/strike-sword-steel-yellow.webp")

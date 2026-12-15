@@ -159,14 +159,14 @@ export async function snowDemon(actor, item) {
   const tok = tokenOf(actor);
   const prev = tok ? { w: tok.document.width, h: tok.document.height } : null;
   const temp = Math.max(Number(actor.system.attributes.hp.temp) || 0, 80);
-  const bigger = ["huge", "grg"].includes(actor.system.traits.size); // a Huge or Gargantuan user keeps its size
   await actor.update({ "system.attributes.hp.temp": temp });
   await actor.createEmbeddedDocuments("ActiveEffect", [eff({
     name: "Snow Demon", img: "icons/creatures/abilities/fang-tooth-blood-red.webp", seconds: 60, origin: item.uuid, flags: { snowDemon: { prev } },
-    changes: bigger ? [] : [C("system.traits.size", "override", "lg")],
+    changes: [C("system.traits.size", "override", "lg")],
     desc: "<p>Large, 80 temporary hit points and an icy maw: <b>Snow Demon: Bite</b> deals 4d6 piercing + 4d6 cold and grapples on a failed CON save. Ends when the temporary hit points are gone or you revert (bonus action).</p>"
   })]);
-  if (tok && (tok.document.width < 2 || tok.document.height < 2)) await tok.document.update({ width: 2, height: 2 });
+  // Large (2×2): a smaller user grows, a Huge or Gargantuan one shrinks; the old size comes back when the form ends.
+  if (tok && (tok.document.width !== 2 || tok.document.height !== 2)) await tok.document.update({ width: 2, height: 2 });
 }
 
 export async function endDemon(actor, quiet = false) {
