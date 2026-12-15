@@ -5,7 +5,7 @@
  * animations and handlers all stay on the fruit item. Its uses mirror the fruit's (or the activity's own) and edits
  * made to them on the sheet are written back.
  */
-import { MODULE, OP_MODULE, fruitFlag, notify, isAwakened, dfDC, dfAttack } from "./common.mjs";
+import { MODULE, OP_MODULE, fruitFlag, notify, isAwakened, dfDC, dfAttack, maxSpellLevel, logiaMaxSpellLevel } from "./common.mjs";
 import { abilityText } from "./build.mjs";
 
 export const enabled = () => { try { return game.settings.get(MODULE, "sheetLinks"); } catch { return true; } };
@@ -21,6 +21,21 @@ const ADVANCEMENT = /^(greater hybrid|greater beast evolution|zoan evolution|tru
 const AWAKENING_CHECKS = new Set(["requireAwakened", "requireFrenzy"]);
 const isAwakeningAct = (fruit, act) => AWAKENING_CHECKS.has(fruitFlag(fruit)?.pre?.[act.id]);
 const locked = (fruit, act) => isAwakeningAct(fruit, act) && !isAwakened(fruit.actor, fruit);
+
+/** A fruit spell's level: from its upcast formula ("…MaxSpellLevel - N"), else the spell copy dnd5e made. */
+const spellLevelOf = act => {
+  const m = /MaxSpellLevel\s*-\s*(\d+)/i.exec(String(act.consumption?.scaling?.max ?? ""));
+  return m ? Number(m[1]) : Number(act.cachedSpell?.system?.level ?? 0);
+};
+/** A fruit spell above the holder's highest Devil Fruit spell level (Logia fruits use the Logia scale). Awakening spells
+ *  are gated by the awakening instead. */
+export function tooHigh(fruit, act) {
+  if (act?.type !== "cast" || !fruit?.actor || isAwakeningAct(fruit, act)) return false;
+  const logia = /logiaMaxSpellLevel/.test(String(act.consumption?.scaling?.max ?? ""));
+  return spellLevelOf(act) > (logia ? logiaMaxSpellLevel(fruit.actor) : maxSpellLevel(fruit.actor));
+}
+/** Kopi Kopi's own spells while a copied fruit is active. */
+const pausedByCopy = (fruit, act) => fruitFlag(fruit)?.pre?.[act.id] === "notWhileCopied" && !!fruit.actor?.items.some(i => fruitFlag(i)?.copiedFrom);
 
 /** Which fruit activities get a linked ability: everything a player uses directly, except spells, GM tools and locked awakenings. */
 function shown(fruit, act) {
@@ -122,7 +137,7 @@ async function doSync(actor) {
     const changes = {};
     for (const act of f.system.activities ?? []) {
       if (act.type !== "cast") continue;
-      const want = on && !locked(f, act);
+      const want = on && !locked(f, act) && !tooHigh(f, act) && !pausedByCopy(f, act);
       if (act.spell?.spellbook !== want) changes[`system.activities.${act.id}.spell.spellbook`] = want;
       const ch = act.spell?.challenge ?? {};
       if (ch.save !== dc || ch.attack !== attack || !ch.override) changes[`system.activities.${act.id}.spell.challenge`] = { attack, save: dc, override: true };
@@ -134,7 +149,7 @@ async function doSync(actor) {
 
 const casts = f => (f.system.activities ?? []).filter(a => a.type === "cast");
 async function cachedSpellsReady(fruit, ms = 3000) {
-  for (let t = 0; t < ms && casts(fruit).some(a => !a.cachedSpell); t += 100) await new Promise(r => setTimeout(r, 100));
+  for (let t = 0; t < ms && casts(fruit).some(a => a.spell?.spellbook && !a.cachedSpell); t += 100) await new Promise(r => setTimeout(r, 100));
 }
 /** Keep one cached spell per fruit cast activity. */
 async function dedupeCachedSpells(actor, fruit) {

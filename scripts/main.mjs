@@ -128,6 +128,18 @@ registerOp("revert", Z.gmRevert);
 Hooks.once("socketlib.ready", () => registerSocket());
 
 Hooks.once("ready", async () => {
+  // A fruit spell above the holder's highest Devil Fruit spell level: refuse before dnd5e opens any dialog for it.
+  const Cast = CONFIG.DND5E.activityTypes?.cast?.documentClass;
+  if (Cast?.prototype?.use) {
+    const use = Cast.prototype.use;
+    Cast.prototype.use = function (...args) {
+      if (fruitFlag(this.item)?.fruit && L.tooHigh(this.item, this)) {
+        notify(`${this.name} is above your highest Devil Fruit spell level.`, "warn");
+        return Promise.resolve();
+      }
+      return use.apply(this, args);
+    };
+  }
   registerExpiry();
   Z.registerZoanHooks();
   L.registerLinkHooks();
@@ -194,6 +206,11 @@ Hooks.on("dnd5e.preUseActivity", (activity, usage, dialog) => {
   if (fruitFlag(activity?.item)?.fruit && activity.actor) warnUnscaled(activity.actor);
   // A fruit spell cast from the Spells tab runs the checks of the fruit's cast activity it came from.
   const owner = activity?.item?.getFlag?.("dnd5e", "cachedFor") ? (activity.item.system.linkedActivity ?? activity) : activity;
+  // A fruit spell above the holder's highest Devil Fruit spell level can't be cast.
+  if (owner?.type === "cast" && fruitFlag(owner.item)?.fruit && L.tooHigh(owner.item, owner)) {
+    notify(`${owner.name} is above your highest Devil Fruit spell level.`, "warn");
+    return false;
+  }
   const name = handlerFor(owner, "pre");
   if (!name || !activity.actor) return;
   if (PRE[name]?.(activity.actor, owner.item) === false) return false;
