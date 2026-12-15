@@ -163,7 +163,7 @@ export async function snowGiant(fruitItems) {
     extra: {
       prototypeToken: { name: "Elbaf Snow Giant", width: 4, height: 4 },
       system: {
-        attributes: { ac: { calc: "flat", flat: 17 }, movement: { walk: 40 } },
+        attributes: { ac: { calc: "natural", flat: 17 }, movement: { walk: 40 } }, // natural: AC bonuses (Elemental Form, spells) apply
         details: { type: { value: "giant", subtype: "" }, biography: { value: "<p>AC 17 (studded leather, shield). Carries the Yuki Yuki no Mi and a Sack of Mystery Presents.</p>" } },
         traits: { size: "grg", languages: { value: ["common", "giant"], custom: "" },
           di: { value: ["cold", "bludgeoning", "piercing", "slashing"], bypasses: ["mgc"] } },
