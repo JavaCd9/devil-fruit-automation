@@ -10,7 +10,7 @@
   ],
   "url": "https://github.com/JavaCd9/devil-fruit-automation",
   "manifest": "https://raw.githubusercontent.com/JavaCd9/devil-fruit-automation/v13/module.json",
-  "download": "https://github.com/JavaCd9/devil-fruit-automation/releases/download/v1.9.2-v13/devil-fruit-automation.zip",
+  "download": "https://github.com/JavaCd9/devil-fruit-automation/releases/download/v1.9.5-v13/devil-fruit-automation.zip",
   "compatibility": {
     "minimum": "13",
     "verified": "13.351",
