@@ -369,6 +369,39 @@ export const SPECS = [
       post: { [aid("flaghuman")]: "flagHuman", [aid("endflag")]: "endFlag", [aid("flutterattack")]: "flutteringAttack", [aid("tempest")]: "billowingTempest", [aid("gmawaken")]: "toggleAwaken" },
       pre: { [aid("tempest")]: "requireAwakened", [aid("windblast")]: "requireTempest" }
     }
+  },
+  {
+    // Hoya Hoya no Mi (Genie Lamp): Rare Substance Generator Paramecia, Paramecia Scaling Rules.
+    key: "hoya", src: [EXP_PACK, "62MnTYQ70ziorb4d"], rarity: "rare", charges: true,
+    effects: [
+      eff({ id: aid("hoyafright"), name: "Frightened (Genie Unleashed)", img: "icons/magic/control/fear-fright-monster-grin-red-orange.webp", statuses: ["frightened"], rounds: 1, special: ["turnEnd"],
+        desc: "<p>Frightened by the unleashed genie until the end of your next turn.</p>" })
+    ],
+    activities: () => {
+      const spell = (key, name, uuid, cost, sort) => A(key, "cast", name, { charges: cost, spell: uuid, sort });
+      const acts = [
+        A("genie", "utility", "Genie Manifestation", { uses: [1, "dawn"], range: 30, img: "icons/magic/air/wind-vortex-swirl-blue.webp", sort: 1 }),
+        A("dismissgenie", "utility", "Genie Manifestation: Dismiss", { act: "none", img: ICON.revert, sort: 2 }),
+        cast("thunderwave", "Genie: Thunderwave", "Compendium.dnd5e.spells.Item.WTbOQBsarsL1LuXJ", 1, 1, 3),
+        spell("detectevil", "Genie: Detect Evil and Good", "Compendium.dnd5e.spells.Item.Mzh95utKDPIrjiH8", 1, 4),
+        spell("gustofwind", "Genie: Gust of Wind", "Compendium.dnd5e.spells.Item.FSMy6VAjDnXY9vWz", 2, 5),
+        spell("invisibility", "Genie: Invisibility", "Compendium.dnd5e.spells.Item.1N8dDMMgZ1h1YJ3B", 2, 6),
+        spell("gaseousform", "Genie: Gaseous Form", "Compendium.dnd5e.spells.Item.2IWiZAJtOGDoKjiz", 3, 7),
+        spell("windwall", "Genie: Wind Wall", "Compendium.dnd5e.spells.Item.ew6GA8dJy2spQmFW", 3, 8),
+        spell("majorimage", "Genie: Major Image", "Compendium.dnd5e.spells.Item.nslx2nT3p4lNkmdp", 3, 9),
+        spell("creation", "Genie: Creation", "Compendium.dnd5e.spells.Item.lnaGnxMzpYnbw1uU", 5, 10),
+        A("genieunleash", "utility", "Awakening: Genie Unleashed", { uses: [1, "day"], img: "icons/magic/light/explosion-star-glow-orange.webp", sort: 11 }),
+        A("genieaura", "save", "Genie Unleashed: Frightening Aura", { save: "wis", template: ["radius", 20], affects: ["creature"], effects: [aid("hoyafright")], img: "icons/magic/control/fear-fright-monster-grin-red-orange.webp", sort: 12 }),
+        gmAwaken(13)
+      ];
+      acts.find(a => a._id === aid("genie")).duration = { units: "hour", value: "12", special: "", concentration: true, override: false };
+      return acts;
+    },
+    handlers: {
+      post: { [aid("genie")]: "genieManifest", [aid("dismissgenie")]: "dismissGenie", [aid("genieunleash")]: "genieUnleashed", [aid("gmawaken")]: "toggleAwaken" },
+      pre: { [aid("genie")]: "requireNoGenie", [aid("dismissgenie")]: "requireGenie", [aid("genieunleash")]: "requireUnleash", [aid("genieaura")]: "requireUnleashed",
+        ...Object.fromEntries(["thunderwave", "detectevil", "gustofwind", "invisibility", "gaseousform", "windwall", "majorimage", "creation"].map(k => [aid(k), "requireGenie"])) }
+    }
   }
 ];
 
@@ -387,6 +420,7 @@ const SECTION = {
   luckdie: "Luck Control", useluck: "Luck Control", luckthief: "Luck Thief", jinx: "Luck Thief", stealluck: "Luck Thief", wheel: "Awakening",
   rebirth: "Rebirth", spectral: "Spectral Form", endspectral: "Spectral Form", reattach: "Gift of the Underworld", underworld: "Awakening",
   flaghuman: "Flag Human", endflag: "Flag Human", flutterobject: "Fluttering Object", flutterattack: "Fluttering Attack", tempest: "Awakening", windblast: "Awakening",
+  genie: "Genie Manifestation", dismissgenie: "Genie Manifestation", genieunleash: "Awakening", genieaura: "Awakening",
   reform: "Elemental Form", snowstorm: "Snow Storm", endstorm: "Snow Storm", snowtunnel: "Snow Tunnels", snowdemon: "Snow Demon", demonbite: "Snow Demon", enddemon: "Snow Demon"
 };
 const FIXED = {

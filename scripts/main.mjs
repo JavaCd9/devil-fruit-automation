@@ -1,7 +1,7 @@
 /**
  * Devil Fruit Automation — Foundry v13 / dnd5e 5 / MidiQOL 13 / DAE 13 (the v13 branch; main targets Foundry 14).
  * Automates Ankylosaurus, Nika (Mythical Zoan + EHB rubber), Kato Kato (Lumberjack), Mero Mero (Love), Kopi Kopi (Copycat)
- * Moku Moku (Smoke), Raki Raki (Luck), Yomi Yomi (Resurrection), Hira Hira (Flag), Yuki Yuki (Snow) and the Boxu Boxu Mystery Box
+ * Moku Moku (Smoke), Raki Raki (Luck), Yomi Yomi (Resurrection), Hira Hira (Flag), Yuki Yuki (Snow), Hoya Hoya (Genie Lamp) and the Boxu Boxu Mystery Box
  * from Dungeons & Devilfruits Expanded.
  */
 import { MODULE, ITEM_PACK, notify, rollData, registerSocket, registerOp, isAwakened, fruitFlag, scaling, esc, registerExpiry } from "./common.mjs";
@@ -17,6 +17,7 @@ import * as P from "./paramecia.mjs";
 import * as SN from "./snow.mjs";
 import * as MB from "./mystery.mjs";
 import * as GI from "./giant.mjs";
+import * as GE from "./genie.mjs";
 import { registerSpellTextHooks } from "./spelltext.mjs";
 registerSpellTextHooks(); // before "ready", so it also fills spells already on sheets
 
@@ -36,7 +37,7 @@ const HANDLERS = {
   copyCurse: (a, i) => K.copyCurse(a, i), dispelCopy: a => K.dispelCopy(a),
   elementalForm: (a, i) => M.elementalForm(a, i), endElementalForm: a => M.endElementalForm(a), smokePrisonResult: M.smokePrisonResult,
   ...P.HANDLERS,
-  ...SN.HANDLERS, ...MB.HANDLERS, ...GI.HANDLERS,
+  ...SN.HANDLERS, ...MB.HANDLERS, ...GI.HANDLERS, ...GE.HANDLERS,
   async toggleAwaken(actor, item) {
     if (!game.user.isGM) return notify("Only the GM can toggle awakening.", "warn");
     const v = !item.getFlag(MODULE, "awakened");
@@ -85,7 +86,7 @@ const PRE = {
   copyTarget: actor => K.copyTargetCheck(actor),
   notWhileCopied: actor => K.notWhileCopied(actor),
   ...P.PRE,
-  ...SN.PRE, ...MB.PRE, ...GI.PRE,
+  ...SN.PRE, ...MB.PRE, ...GI.PRE, ...GE.PRE,
   requireFrenzy(actor) {
     if (actor.effects.find(e => e.flags?.[MODULE]?.frenzy && !e.disabled)) return true;
     notify("Root Lash only works while Forest Frenzy is active.", "warn");
@@ -149,6 +150,7 @@ Hooks.once("ready", async () => {
   P.registerParameciaHooks();
   SN.registerSnowHooks();
   MB.registerMysteryHooks();
+  GE.registerGenieHooks();
   GI.registerGiantHooks();
   F.registerFeatureHooks();
   registerFxHooks();
