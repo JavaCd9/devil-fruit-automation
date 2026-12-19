@@ -159,7 +159,7 @@ export const PRE = {
     const e = genieEffect(actor);
     if (!e) return true;
     // Left over from a genie that no longer exists (deleted by hand, or another scene): clear it and summon.
-    if (!genieActor(actor)) { e.delete({ dfaQuiet: true }).catch(() => null); return true; }
+    if (!genieActor(actor)) return true; // cleared by Genie Manifestation itself
     notify("Your genie is already out.", "warn"); return false;
   },
   requireUnleash(actor, item) {
