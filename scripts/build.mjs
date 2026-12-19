@@ -400,7 +400,7 @@ export const SPECS = [
     handlers: {
       post: { [aid("genie")]: "genieManifest", [aid("dismissgenie")]: "dismissGenie", [aid("genieunleash")]: "genieUnleashed", [aid("gmawaken")]: "toggleAwaken" },
       pre: { [aid("genie")]: "requireNoGenie", [aid("dismissgenie")]: "requireGenie", [aid("genieunleash")]: "requireUnleash", [aid("genieaura")]: "requireUnleashed",
-        ...Object.fromEntries(["thunderwave", "detectevil", "gustofwind", "invisibility", "gaseousform", "windwall", "majorimage", "creation"].map(k => [aid(k), "requireGenie"])) }
+        ...Object.fromEntries(["thunderwave", "detectevil", "gustofwind", "invisibility", "gaseousform", "windwall", "majorimage", "creation"].map(k => [aid(k), "genieCast"])) }
     }
   }
 ];
@@ -629,4 +629,15 @@ export async function refreshActorFruits(actor) {
     await item.delete();
     await actor.createEmbeddedDocuments("Item", [data], { keepId: true });
   }
+}
+
+/** Ids of an automated fruit's activities that belong to one of its features (matched on the feature's bold label; no Awakenings). */
+export function featureActivityIds(item, featureName) {
+  const want = String(featureName ?? "").toLowerCase().trim();
+  if (!want) return [];
+  return [...(item?.system?.activities ?? [])].filter(a => {
+    const key = Object.keys(SECTION).find(k => aid(k) === a.id);
+    const label = key && SECTION[key].toLowerCase();
+    return !!label && label !== "awakening" && (want.startsWith(label) || label.startsWith(want));
+  }).map(a => a.id);
 }

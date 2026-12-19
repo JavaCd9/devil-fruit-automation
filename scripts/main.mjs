@@ -5,7 +5,7 @@
  * from Dungeons & Devilfruits Expanded.
  */
 import { MODULE, ITEM_PACK, notify, rollData, registerSocket, registerOp, isAwakened, fruitFlag, scaling, esc, registerExpiry } from "./common.mjs";
-import { buildCompendiums, refreshActorFruits, buildStamp } from "./build.mjs";
+import { buildCompendiums, refreshActorFruits, buildStamp, featureActivityIds } from "./build.mjs";
 import * as Z from "./zoan.mjs";
 import * as F from "./features.mjs";
 import { playFor, playSpell, registerFxHooks } from "./fx.mjs";
@@ -164,6 +164,8 @@ Hooks.once("ready", async () => {
 
   game.devilFruits = {
     build: buildCompendiums, refreshActorFruits,
+    /** Activity ids of an automated fruit for one of its features (used by D&DF Class Automation for Devilforged infusions). */
+    featureActivityIds,
     setAwakened: (actor, v = true) => actor.setFlag(MODULE, "awakened", v),
     /** Fixed fruit level for an actor (e.g. an NPC built without CR or class levels). Pass 0/null to clear. */
     setLevel: (actor, level) => (Number(level) > 0 ? actor.setFlag(MODULE, "level", Number(level)) : actor.unsetFlag(MODULE, "level")),
@@ -215,7 +217,7 @@ Hooks.on("dnd5e.preUseActivity", (activity, usage, dialog) => {
   }
   const name = handlerFor(owner, "pre");
   if (!name || !activity.actor) return;
-  if (PRE[name]?.(activity.actor, owner.item) === false) return false;
+  if (PRE[name]?.(activity.actor, owner.item, owner) === false) return false;
 });
 
 Hooks.on("midi-qol.preTargeting", ({ activity, config, dialog } = {}) => {

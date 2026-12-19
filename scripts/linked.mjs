@@ -31,6 +31,7 @@ const spellLevelOf = act => {
  *  are gated by the awakening instead. */
 export function tooHigh(fruit, act) {
   if (act?.type !== "cast" || !fruit?.actor || isAwakeningAct(fruit, act)) return false;
+  if (fruitFlag(fruit)?.pre?.[act.id] === "genieCast") return false; // the genie casts these (Hoya Hoya), limited only by its charges
   const logia = /logiaMaxSpellLevel/.test(String(act.consumption?.scaling?.max ?? ""));
   return spellLevelOf(act) > (logia ? logiaMaxSpellLevel(fruit.actor) : maxSpellLevel(fruit.actor));
 }
